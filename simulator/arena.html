@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" href="data:,">
+<title>云谷腰旗 · 7 对 7 比赛</title>
+<style>
+:root{--bg:#0b1322;--p1:rgba(15,23,42,.92);--p2:rgba(10,16,30,.96);--bd:#2a3c5c;--tx:#e2e8f0;--mu:#94a3b8;--ac:#38bdf8;--gd:#facc15;--gn:#22c55e;--or:#f97316;--rd:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;height:100vh;width:100vw}
+#canvasWrap{position:fixed;inset:0}
+canvas.gl{display:block;width:100%;height:100%}
+
+/* GPU-only pressure vignette (animates opacity only — zero box-shadow repaints!) */
+#pressureVignette{position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(circle at center,transparent 52%,rgba(239,68,68,.78) 100%);opacity:0;will-change:opacity}
+
+/* Minimal Live 3D HUD (Zero backdrop-filter for locked 60+ FPS) */
+.hud-top{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:var(--p1);border:1px solid var(--bd);border-radius:10px;padding:5px 10px;z-index:12;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap;max-width:97vw}
+.score{font-family:ui-monospace,monospace;font-weight:800;font-size:15px}
+.pill{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(56,189,248,.16);color:var(--ac);border:1px solid rgba(56,189,248,.35);white-space:nowrap}
+.pill.gn{background:rgba(34,197,94,.18);color:#4ade80;border-color:rgba(34,197,94,.4)}
+.pill.warn{background:rgba(249,115,22,.18);color:#fdba74;border-color:rgba(249,115,22,.4)}
+.pill.gd{background:rgba(250,204,21,.16);color:#fde047;border-color:rgba(250,204,21,.4)}
+
+.hud-bottom{position:fixed;bottom:14px;left:14px;display:flex;flex-direction:column;gap:6px;z-index:12;pointer-events:none}
+.stam-box{background:var(--p1);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;width:230px}
+.stam-bar{height:6px;background:#090d16;border-radius:99px;overflow:hidden;margin-top:4px}
+.stam-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);width:100%;will-change:width}
+.keys-bar{display:flex;flex-wrap:wrap;gap:4px;max-width:540px}
+.kbadge{background:var(--p1);border:1px solid var(--bd);border-radius:6px;padding:3px 7px;font-size:11px;color:#cbd5e1}
+.kbadge b{color:var(--gd);font-family:ui-monospace,monospace}
+
+.hud-events{position:fixed;top:58px;right:14px;width:250px;display:flex;flex-direction:column;gap:4px;z-index:12;pointer-events:none}
+.ev-toast{background:var(--p1);border-left:3px solid var(--ac);padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:600}
+
+/* Crosshair & Reticle */
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:10;display:flex;flex-direction:column;align-items:center}
+.ch-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.75);box-shadow:0 0 3px rgba(0,0,0,.7)}
+.ch-ring{width:32px;height:32px;border-radius:50%;border:2px solid rgba(250,204,21,.9);margin-top:-19px;display:none}
+.ch-ring.pull{border-color:#22c55e}
+.ch-ring.catch{border-color:#38bdf8}
+#chargeWrap{width:58px;height:4px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.28);border-radius:99px;overflow:hidden;margin-top:28px;display:none}
+#chargeFill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)}
+#throwHudStrip{position:fixed;bottom:48px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:10;display:flex;flex-direction:column;align-items:center;gap:2px}
+#reticleHint{font-size:11.5px;font-weight:700;color:#fde047;text-shadow:0 1px 4px #000;white-space:nowrap}
+
+#ballArrow{position:fixed;z-index:10;pointer-events:none;background:rgba(250,204,21,.95);color:#0f172a;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;display:none}
+#lockPrompt{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.74);border:1px solid rgba(148,163,184,.32);color:#cbd5e1;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:600;z-index:13;cursor:pointer;display:none;transition:opacity .18s ease}
+
+/* QB Pass Assist Bar */
+#qbPassBar{position:fixed;bottom:14px;right:14px;background:var(--p1);border:1px solid var(--bd);border-radius:10px;padding:7px 10px;z-index:12;display:none;flex-direction:column;gap:5px;max-width:460px}
+.qb-pass-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1}
+.qb-mode-pill{padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;cursor:pointer;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.qb-mode-pill.free{background:rgba(250,204,21,.16);color:#fde047;border-color:rgba(250,204,21,.45)}
+.qb-rec-chips{display:flex;flex-wrap:wrap;gap:4px}
+.qb-chip{display:flex;align-items:center;gap:4px;background:#0b1220;border:1px solid var(--bd);border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;color:#e2e8f0}
+.qb-chip b{color:var(--gd);font-family:ui-monospace,monospace}
+.qb-chip.locked{border-color:#facc15;background:rgba(250,204,21,.2)}
+.qb-dot{width:8px;height:8px;border-radius:50%;background:#64748b}
+.qb-dot.open{background:#22c55e}.qb-dot.mid{background:#facc15}.qb-dot.tight{background:#ef4444}
+
+/* Shared Buttons & Form Elements */
+button{background:#1d2b44;color:var(--tx);border:1px solid var(--bd);padding:5px 9px;border-radius:6px;font-size:11.5px;cursor:pointer;font-weight:600}
+button:hover{background:#2a3e61}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0284c7;border-color:#38bdf8;color:#fff}
+button.success{background:#15803d;border-color:#22c55e;color:#fff}
+button.warn{background:#c2410c;border-color:#f97316;color:#fff}
+button.purple{background:#7e22ce;border-color:#c084fc;color:#fff}
+button.active{background:#0284c7;border-color:#7dd3fc;color:#fff}
+button.sm{padding:3px 7px;font-size:11px}
+input[type=text],select{width:100%;background:#070b14;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:5px 7px;font-size:11.5px}
+.tiny{font-size:10.8px;color:var(--mu);line-height:1.4}
+.dg{font-size:11.5px;line-height:1.45;padding:7px 9px;border-radius:6px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.1);color:#bae6fd}
+.dg.ok{border-color:#22c55e;background:rgba(34,197,94,.12);color:#bbf7d0}
+.dg.gd{border-color:#facc15;background:rgba(250,204,21,.12);color:#fef08a}
+
+/* Overlays (Smooth fade transitions) */
+.overlay{position:fixed;inset:0;background:rgba(6,10,18,.82);z-index:25;display:flex;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease;align-items:center;justify-content:center;padding:14px}
+.overlay.show{opacity:1;visibility:visible;pointer-events:auto}
+.modal{background:var(--p2);border:1px solid var(--bd);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.75);max-width:1120px;width:100%;max-height:94vh;overflow:hidden;display:flex;flex-direction:column;transform:scale(.97);transition:transform .24s ease}
+.overlay.show .modal{transform:scale(1)}
+
+/* Post-Whistle Sports Broadcast Banner (non-blocking 2.4s grace before next down) */
+#playBanner{position:fixed;top:58px;left:50%;transform:translate(-50%,-8px);background:rgba(10,16,30,.88);border:1px solid rgba(56,189,248,.65);border-radius:10px;padding:8px 16px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:300px;max-width:480px;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+#playBanner.show{opacity:1;transform:translate(-50%,0)}
+body:not(.ptr-locked) #playBanner.show button{pointer-events:auto}
+#bannerTitle{font-size:16px;font-weight:900;letter-spacing:.3px}
+#bannerSub{font-size:11.5px;color:#cbd5e1;text-align:center}
+#bannerBarTrack{width:100%;height:3px;background:#090d16;border-radius:99px;overflow:hidden}
+#bannerBarFill{height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#facc15);transform-origin:left center}
+
+/* Live Settings Drawer (FOV, Sensitivity, Invert Y, Sound) */
+#settingsDrawer{position:fixed;top:56px;right:14px;width:300px;background:var(--p2);border:1px solid var(--bd);border-radius:12px;padding:12px;z-index:24;display:none;flex-direction:column;gap:10px;box-shadow:0 16px 42px rgba(0,0,0,.75)}
+#settingsDrawer.show{display:flex}
+#chargeTierLbl{font-size:11px;font-weight:800;color:#7dd3fc;text-shadow:0 1px 4px #000;display:none;white-space:nowrap}
+.tab-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px}
+.modal-hd{padding:10px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d1526}
+.modal-bd{padding:12px 14px;overflow-y:auto;flex:1}
+
+/* Huddle 2D Layout */
+.huddle-grid{display:grid;grid-template-columns:1fr 440px;gap:12px;min-height:510px;height:74vh}
+.board-col{display:flex;flex-direction:column;gap:6px;min-height:0}
+.board-wrap{flex:1;background:#060a12;border:1px solid var(--bd);border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.side-col{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:2px}
+.sec{background:rgba(15,23,42,.88);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.st{font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+
+/* Film Room */
+.film-grid{display:grid;grid-template-columns:1fr 420px;gap:12px;min-height:480px;height:72vh}
+.grade-badge{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;font-family:ui-monospace,monospace;flex-shrink:0}
+.grade-S{background:rgba(250,204,21,.22);color:#fde047;border:2px solid #facc15}
+.grade-A{background:rgba(34,197,94,.22);color:#4ade80;border:2px solid #22c55e}
+.grade-B{background:rgba(56,189,248,.22);color:#38bdf8;border:2px solid #38bdf8}
+.grade-C{background:rgba(239,68,68,.22);color:#f87171;border:2px solid #ef4444}
+
+/* Floating 3D Replay Bar & Slot Drawer */
+#replayPeekBar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--p2);border:1px solid var(--ac);border-radius:10px;padding:8px 14px;z-index:26;display:none;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.7)}
+#slotDrawer{position:fixed;top:56px;left:14px;width:360px;background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px;z-index:22;display:none;box-shadow:0 14px 36px rgba(0,0,0,.7)}
+
+/* Zero-UI Mode (Hotkey H): pure realistic field vision without HUD clutter */
+body.field-vision #crosshair,
+body.field-vision #throwHudStrip,
+body.field-vision .stam-bar,
+body.field-vision #hudStamPct,
+body.no-ui.playing .hud-top,
+body.no-ui .hud-bottom,
+body.no-ui #qbPassBar,
+body.no-ui #hudEvents,
+body.no-ui #crosshair,
+body.no-ui #throwHudStrip,
+body.no-ui #ballArrow,
+body.no-ui #lockPrompt,
+body.no-ui #pressureVignette{display:none !important;opacity:0 !important}
+#noUiToast{position:fixed;bottom:16px;right:16px;z-index:45;background:rgba(9,13,22,.84);border:1px solid rgba(56,189,248,.45);color:#e2e8f0;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .22s ease}
+#noUiToast.show{opacity:1}
+</style>
+<link rel="stylesheet" href="/arena.css"/>
+</head>
+<body>
+<div id="canvasWrap"></div>
+<div id="pressureVignette"></div>
+<div id="noUiToast"></div>
+
+<!-- MINIMAL LIVE 3D HUD -->
+<div class="hud-top"><button id="lobbyBtn" title="返回训练场"><i data-icon="back"></i>首页</button>
+  <div id="gameScore"><span style="color:#fff;font-weight:700">A 队</span> <span class="score" id="hudScore">0 : 0</span> <span style="color:#fff;font-weight:700">B 队</span></div>
+  <div id="hudSit" style="font-weight:700;color:#fde047">待列阵</div>
+  <span class="pill warn" id="hudPassClock" style="display:none">⏱ 7.0s</span>
+  <span class="pill warn" id="hudRulePill" style="display:none">🚫 禁跑区</span>
+  <span class="pill" id="hudSlot">准备中</span>
+
+  
+  
+  <details id="morePlay"><summary>更多　⌄</summary><div><button id="slowSwitch" hidden>分步练习</button><button id="btnSettings" class="sm">操作设置</button>
+  <button id="btnOpenHuddle" class="sm purple">战术板 B</button>
+  <button id="btnOpenFilm" class="sm" style="display:none">复盘 P</button>
+  <button class="sm" id="roleLesson">位置跟练</button><button id="btnToggleSlots" class="sm">换位置　Tab</button></div></details>
+</div>
+
+<div id="reviewBar" hidden><b>慢回放 · 0.3×</b><span id="reviewFocus"></span><button id="reviewToggle">暂停</button><div id="reviewProgress"></div></div>
+<span id="reviewPlayer" hidden>你</span><span id="reviewBall" hidden></span>
+<div id="playBanner" aria-live="polite">
+  <button id="resultHome" aria-label="返回首页"><i data-icon="home"></i> 首页</button><svg class="resultFox" viewBox="58 -6 526 430" fill="none" aria-hidden="true"><use href="#foxFace"/></svg><div id="progressText" hidden></div><div id="bannerTitle">🔥 传球达阵 TD!</div>
+  <div id="bannerSub">推进 +25.0 码</div>
+  <div id="bannerBarTrack"><div id="bannerBarFill"></div></div>
+  <div id="bannerXpBtns" style="display:none;gap:8px;margin-top:2px">
+    <button class="primary sm" id="btnBannerXp1" title="从得分线前 5 码开球">5 码 · 加 1 分</button>
+    <button class="warn sm" id="btnBannerXp2" title="从得分线前 10 码开球">10 码 · 加 2 分</button>
+  </div>
+  <div id="bannerActBtns" style="display:flex;gap:8px;margin-top:2px">
+    <button class="success sm" id="btnBannerNext">下一档　Space</button>
+    <button class="primary sm" id="btnBannerFilm">复盘　P</button>
+  </div>
+</div>
+
+<div id="settingsDrawer"><div class="row"><button id="btnQual" class="sm"></button><span id="hudFps"></span></div>
+  <div class="st"><span>视角与操作</span><button class="sm" aria-label="关闭设置" id="btnCloseSettings">✕</button></div>
+  <div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px">
+      <span>视野宽度</span><b id="vFov" style="color:#38bdf8">95°</b>
+    </div>
+    <input type="range" id="rFov" min="85" max="125" step="1" value="95" style="width:100%"/>
+    <div class="g3" id="fovPresets" style="margin-top:4px">
+      <button class="sm active" data-fov="95">自然 95°</button>
+      <button class="sm" data-fov="106">竞技 106°</button>
+      <button class="sm" data-fov="118">人眼 118°</button>
+    </div>
+  </div>
+  <div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px">
+      <span>鼠标灵敏度</span><b id="vSens" style="color:#4ade80">1.00×</b>
+    </div>
+    <input type="range" id="rSens" min="0.30" max="2.50" step="0.05" value="1.00" style="width:100%"/>
+  </div>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkShadows" checked/> 球员阴影
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkTags"/> 显示球员名字
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkInvY"/> 上下看时反转方向
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkSfx" checked/> 开启现场哨声与音效 (M)
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkNoUi"/> 开球后隐藏比赛提示（按 H 恢复）
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
+    <input type="checkbox" id="chkFpHands" checked/> 显示手臂和手套
+  </label>
+</div>
+
+<div id="lockPrompt">点击草地控制视角</div>
+
+<div id="crosshair">
+  <div class="ch-dot"></div>
+  <div class="ch-ring" id="chRing"></div>
+  <div id="chargeWrap"><div id="chargeFill"></div></div>
+</div>
+<div id="throwHudStrip">
+  <div id="chargeTierLbl"></div>
+  <div id="reticleHint"></div>
+</div>
+<div id="ballArrow">🏈 来球方向</div>
+<div class="hud-events" id="hudEvents"></div>
+
+<div class="hud-bottom">
+  <div class="stam-box">
+    <div style="display:flex;justify-content:space-between;font-size:11px">
+      <span id="hudRoleTitle">位置技能</span>
+      <span id="hudStamPct" style="font-family:ui-monospace,monospace;color:#4ade80">体力 100%</span>
+    </div>
+    <div class="stam-bar"><div class="stam-fill" id="hudStamFill"></div></div>
+  </div>
+
+</div>
+
+<div id="qbPassBar">
+  <div class="qb-pass-head">
+    <span>与防守人的距离</span>
+    <span class="qb-mode-pill" id="qbModePill">[Q] 🎯 智能提前量 (点击平快/长按挑传)</span>
+  </div>
+  <div class="qb-rec-chips" id="qbRecChips"></div>
+</div>
+
+<!-- COMPACT QUICK SLOT SWITCHER (Tab) -->
+<div id="slotDrawer">
+  <div class="st"><span>🏃 换位置</span><button class="sm" aria-label="关闭换人" id="btnCloseSlots">✕</button></div>
+  <div class="tiny" style="margin-bottom:4px;color:#93c5fd">进攻组 (蓝队)：</div>
+  <div class="g4" id="quickOffSlots" style="margin-bottom:6px"></div>
+  <div class="tiny" style="margin-bottom:4px;color:#fca5a5">防守组 (红队)：</div>
+  <div class="g4" id="quickDefSlots" style="margin-bottom:8px"></div>
+  <div class="g3">
+    <button class="sm" id="btnQuickSpec">👀 观战</button>
+    <button class="sm" id="btnQuickSwap">⇄ 互换攻防</button>
+    <button class="sm" id="btnQuickHike">📣 开球</button>
+  </div>
+</div>
+
+<div class="overlay show" id="joinOverlay">
+  <div id="clubhouse">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="fur" x1=".1" y1="0" x2=".6" y2="1"><stop stop-color="#ffbd3d"/><stop offset=".48" stop-color="#ff8936"/><stop offset="1" stop-color="#f75727"/></linearGradient>
+  <linearGradient id="kit" x2=".4" y2="1"><stop stop-color="#28a5ff"/><stop offset=".47" stop-color="#1272f6"/><stop offset="1" stop-color="#1148c9"/></linearGradient>
+  <linearGradient id="boot" x2=".25" y2="1"><stop stop-color="#3abaff"/><stop offset="1" stop-color="#155be1"/></linearGradient>
+  <linearGradient id="skin" x1=".1" y1=".05" x2=".75" y2=".9"><stop stop-color="#eb8248"/><stop offset=".5" stop-color="#be482a"/><stop offset="1" stop-color="#7f2e32"/></linearGradient>
+  <linearGradient id="lemon" x2=".2" y2="1"><stop stop-color="#fff556"/><stop offset="1" stop-color="#ffac0b"/></linearGradient>
+  <linearGradient id="sock" x2=".25" y2="1"><stop stop-color="#fffef5"/><stop offset=".67" stop-color="#fcf7da"/><stop offset="1" stop-color="#f8c98e"/></linearGradient>
+  <linearGradient id="eyes" x2="0" y2="1"><stop offset=".4" stop-color="#102344"/><stop offset="1" stop-color="#18649b"/></linearGradient>
+  <pattern id="knit" width="9" height="8" patternUnits="userSpaceOnUse"><circle fill="#003e99" r="1.7" cx="3" cy="3" opacity=".28"/></pattern>
+ </defs>
+ <g id="foxFace" class="foxHead" transform="rotate(-6 312 238)" stroke="#152944" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+  <path fill="url(#fur)" d="M144 205Q108 120 122 34Q126 13 150 27Q206 54 250 120Z"/>
+  <path fill="#623149" d="M157 167Q140 107 143 64Q182 84 207 134Z"/>
+  <path fill="#fc8a77" stroke="none" d="M150 114Q169 117 187 144L161 159Z"/>
+  <path fill="url(#fur)" d="M150 208Q178 126 249 110L228 87Q283 77 324 100Q361 70 412 83L395 112L463 135Q516 190 503 276L543 303L500 312L521 335L457 350Q392 397 293 388Q171 378 129 311L96 292L127 278L99 248L141 249Z"/>
+  <!-- tipped ears -->
+  <path stroke="none" fill="#ffd75c" d="M151 221Q180 143 258 126L247 119L272 109L246 94L318 112Q330 117 370 99L342 127L399 134Q353 153 315 147Q208 116 151 221Z"/>
+  <path fill="url(#fur)" d="M353 159Q401 84 527 49Q555 43 547 78Q540 148 486 232"/>
+  <path fill="#562d47" d="M411 162Q442 129 512 88Q502 163 469 201Q441 174 411 162Z"/>
+  <path fill="#f78477" stroke="none" d="M436 158L489 120L475 166L461 190Z"/>
+  <path fill="#ff9134" stroke="none" d="M370 162L401 149L451 174L466 200L488 213L484 245L412 228Z"/>
+  <path fill="#ffcd49" stroke="none" d="M377 140Q429 80 534 57L494 75L399 143Z"/>
+  <path fill="#fff0be" stroke="none" d="M415 173L412 145L442 168L445 151L475 207Q446 181 415 173Z"/>
+  <path fill="#cd3c2b" stroke="none" d="M465 200Q490 232 480 269L442 307L520 298L499 278L496 233L477 218Z"/>
+  <!-- cheek and muzzle -->
+  <path fill="url(#sock)" d="M104 258L157 264Q163 244 188 246Q236 247 254 291Q279 282 317 291Q387 229 448 270L487 252L476 284L528 302L486 312L507 329L455 342Q393 392 292 384Q173 375 132 305L108 293L142 278Z" stroke="none"/>
+  <path fill="#ffd28a" stroke="none" d="M134 304Q169 327 209 343Q249 359 324 359Q436 357 493 305L484 313L502 328L453 343Q391 391 289 384Q178 376 134 304Z"/>
+  <!-- expression -->
+  <g fill="white" stroke-width="6">
+   <path d="M168 261Q156 218 188 202Q205 194 223 213Q245 235 240 271Q214 291 168 261Z"/>
+   <path d="M301 267Q292 197 343 192Q390 187 399 250Q361 284 301 267Z"/>
+  </g>
+  <g fill="url(#eyes)" stroke-width="4">
+   <ellipse cx="194" cy="240" rx="22" ry="32"/><ellipse cx="334" cy="235" rx="28" ry="36"/>
+  </g>
+  <g fill="white" stroke="none">
+   <circle cx="188" cy="226" r="7"/><circle cx="198" cy="250" r="3.5"/>
+   <circle cx="326" cy="217" r="10"/><circle cx="342" cy="244" r="5"/>
+  </g>
+  <path stroke-width="12" d="M175 175Q201 178 226 193M302 183Q335 156 366 151"/>
+  <path fill="#fff9df" stroke="none" d="M157 257Q219 256 253 285Q266 274 294 267L306 250L326 278Q373 251 412 244L445 301L262 356L164 292Z"/>
+  <path fill="#ff996f" stroke="none" d="M161 270Q183 266 192 282Q172 291 161 270ZM374 271Q412 254 427 270Q418 284 374 280Z"/>
+  <path fill="#152944" d="M211 274Q217 263 239 267Q260 268 251 278Q241 295 229 293Q217 287 211 274Z"/>
+  <path stroke="#7393ae" stroke-width="5" d="M219 273L230 273"/>
+  <path stroke-width="5" fill="#592039" d="M237 304Q275 324 329 289Q314 347 284 348Q257 350 237 304Z"/>
+  <path fill="#ff7466" stroke="none" d="M260 332Q277 320 305 328Q286 361 260 332"/>
+  <path fill="#fff" stroke="none" d="M254 313Q283 317 317 299Q307 313 290 315Q267 321 254 313Z"/>
+  <path stroke-width="5" d="M231 290L235 304Q222 310 212 305M323 287L334 290"/>
+  <path stroke="#fff" stroke-width="6" d="M164 183L173 168M455 93L478 81"/>
+ </g>
+</svg>
+    <div id="utility">
+      <button id="titleSound" aria-label="音效" aria-pressed="true"><i data-icon="volume"></i></button>
+      <button id="menuKey" aria-label="设置"><i data-icon="settings"></i></button>
+    </div>
+    <section id="startZone">
+      <h1 aria-label="云谷腰旗 · Flag Football"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 702 275" aria-hidden="true">
+<defs>
+ <linearGradient id="whiteType" x2="0" y2="1"><stop stop-color="#3bc9f5"/><stop offset="1" stop-color="#0080cf"/></linearGradient>
+ <linearGradient id="goldType" x2="0" y2="1"><stop stop-color="#ffb039"/><stop offset="1" stop-color="#ff6128"/></linearGradient>
+ <path id="cloudValley" fill-rule="evenodd" d="M16 11H136V34H16ZM5 54H146V77H86L54 119L111 115L97 91H126L154 141H123L119 134L11 143V121L52 77H5Z
+ M202 2H237Q217 34 166 55V30Q191 18 202 2ZM241 3H275Q287 18 310 25V52Q264 35 241 3ZM222 35H251Q274 60 310 68V93L293 88V143H180V88L163 94V69Q202 58 222 35ZM205 79H270L235 57ZM206 99V122H267V99Z"/>
+ <path id="flagTeam" fill-rule="evenodd" d="M323 7H371V125Q371 143 356 143H340L337 122H349V99H342L335 143H312L323 76ZM343 26V44H350V26ZM343 62L342 80H350V62ZM376 6H462V25H440V34H461V77H418L414 84H464V103H454L441 119L463 127V147L421 133Q405 144 374 145V126L399 122L376 112L384 103H373V84H392L395 77H376V34H396V25H376ZM413 25V34H423V25ZM392 50V61H400V50ZM413 50V61H423V50ZM436 50V61H445V50ZM406 103L404 107L421 113L430 103Z
+ M482 2H506L512 20H526V42H500V54H523V123Q523 143 509 143H493L489 121H502V75H498L489 143H467L478 64V42H468V20H488ZM537 2H561L558 11H618V30H551L545 40H560V34H580V40H590V34H610V40H618V58H610V104H620V121H607L624 143H594L580 121H565L549 143H523L540 121H526V104H535V58H526V41L526 39ZM557 58V65H588V58ZM557 78V85H588V78ZM557 98V104H588V98Z"/>
+ <g id="team"><use href="#cloudValley"/><use href="#flagTeam"/></g>
+ <path id="spark" d="M0 -23Q3 -4 20 0Q4 4 0 23Q-4 5 -20 0Q-3 -3 0 -23Z"/>
+</defs>
+<g transform="translate(42 40) rotate(-3 310 75) skewX(-4)" stroke-linejoin="round">
+ <use href="#team" stroke="#2486b3" fill="#2486b3" stroke-width="30" y="10"/>
+ <use href="#team" stroke="#fffef4" fill="#fffef4" stroke-width="32" y="5"/>
+ <use href="#team" stroke="#fffef4" fill="#fffef4" stroke-width="32"/>
+ <use href="#cloudValley" stroke="#0867b8" fill="#0867b8" stroke-width="4" y="5"/>
+ <use href="#flagTeam" stroke="#de422a" fill="#de422a" stroke-width="4" y="5"/>
+ <use href="#cloudValley" fill="url(#whiteType)" stroke="url(#whiteType)" stroke-width="3"/>
+ <use href="#flagTeam" fill="url(#goldType)" stroke="url(#goldType)" stroke-width="3"/>
+ <rect fill="#227fb9" x="102" y="156" width="418" height="60" rx="30"/>
+ <rect fill="#fffef4" x="102" y="151" width="418" height="59" rx="29"/>
+ <text x="313" y="193" font-family="Arial Rounded MT Bold,Arial,sans-serif" font-weight="1000" text-anchor="middle" fill="#1563a1" font-size="28" letter-spacing="4.5">FLAG FOOTBALL</text>
+ <path fill="#ffb321" d="m146 171 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1zm330 0 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z"/>
+</g>
+</svg></h1>
+      <div id="opening">
+        <p id="story">7 对 7 腰旗橄榄球 · 带队打完全场</p>
+        <button id="dayStart"><i data-icon="play"></i><span>开始比赛</span></button>
+        <nav id="pitchMenu" aria-label="主菜单">
+          <button id="dayTeam"><i data-icon="shirt"></i>我的球队</button>
+          <button id="homeBoard" disabled><i data-icon="plan"></i>战术板</button>
+          <button id="dayLab"><i data-icon="chart"></i>模拟实验室</button>
+          <button id="pickMode" aria-haspopup="dialog"><i data-icon="target"></i>训练场</button>
+          <button id="dayFriends"><i data-icon="users"></i>联机对战</button>
+          <button id="dayRecord"><i data-icon="cup"></i>联赛战绩</button>
+        </nav>
+        <button id="kickoff"><i data-icon="book"></i><span>新手 · 最后 12 码</span></button>
+      </div>
+    </section>
+    <button id="btnQuickPlay3D" disabled hidden><i data-icon="play"></i><span id="enterText">连接球场…</span></button>
+  </div>
+  <header class="mast">
+    <button class="bubble" id="leaveLineup"><i data-icon="back"></i>返回</button>
+    <strong>选一个位置练配合</strong>
+    <button id="btnJoinSpec"><i data-icon="eye"></i>观战</button>
+  </header>
+  <section class="controls">
+    <div id="roleGoals" role="group" aria-label="想练什么">
+      <button data-skill="pass">传球</button>
+      <button data-skill="catch">接球</button>
+      <button data-skill="defend">防守</button>
+    </div>
+    <div class="identity">
+
+      <h1><span id="positionName">四分卫</span> <em id="positionID">QB</em></h1>
+      <div id="oneJob" aria-live="polite"></div><details class="roleInfo"><summary>位置说明</summary><div id="joinReach"></div><p id="job"></p></details>
+    </div>
+    <div class="lineupStart">
+      <button id="confirmRole" class="gameButton mainAction">上场</button>
+      <button id="leaveMatch" hidden>改为自由练习（比分清零）</button>
+    </div>
+  </section>
+  <main id="stadium">
+    
+    <div class="fieldHint" id="hint"><i data-icon="pointer"></i><span>点击场上位置换人，空位由 AI 补齐</span></div>
+    <svg id="routes" aria-hidden="true"></svg>
+    <div id="lineup" aria-label="选择场上位置"></div>
+    <div class="playShelf">
+      <label><small><b class="blue"></b>进攻战术</small><select id="attack"></select></label>
+      <label><small><b class="red"></b>防守阵型</small><select id="cover"></select></label>
+      <button id="toggleRoutes" aria-pressed="true"><i data-icon="route"></i>跑线</button>
+      <button id="editBoard"><i data-icon="board"></i>布阵</button>
+    </div>
+  </main>
+</div>
+<dialog id="matchday" aria-label="云谷联赛"></dialog>
+<dialog id="twelve" aria-label="最后 12 码 · 单人短赛">
+  <svg id="chalk" aria-hidden="true"><g></g></svg>
+  <div id="receiving"></div>
+  <span id="youTag">你</span>
+  <span id="pigskin" hidden></span>
+  <header class="dugout">
+    <button id="driveExit"><i data-icon="back"></i><span>首页</span></button>
+    <div id="downBoard" aria-live="polite">
+      <strong id="distance"></strong>
+      <span id="chances"><i></i><i></i><i></i><i></i></span><span id="countLeft"></span>
+    </div>
+    <button id="driveEdit"><i data-icon="plan"></i>改跑线</button>
+  </header>
+  <div id="goalRibbon">得分区</div>
+  <div id="cheer" aria-hidden="true"></div>
+  <footer id="snapDeck">
+    <div class="call" role="status"><strong id="driveTask"></strong><small id="driveHelp"></small></div>
+    <div id="scrubber" hidden>
+      <input id="chosenTime" type="range" min="0" step="1" aria-label="调整出手时间">
+      <output id="releaseTime" for="chosenTime"></output>
+    </div>
+    <div id="playKeys">
+      <button id="clockBall" class="sunkey" aria-keyshortcuts="Space">
+        <svg viewBox="0 0 55 44" fill="none" aria-hidden="true"><g transform="rotate(-33 27 22)">
+          <path d="M1 22Q1 8 27 6Q53 8 53 22Q53 36 27 38Q1 36 1 22" fill="#aa4322" stroke="#89331e" stroke-width="2"/>
+          <path d="M3 20Q8 6 27 7Q46 6 51 20Q42 14 27 17Q11 20 3 20" fill="#ed8140"/>
+          <path d="M13 9Q9 22 13 34M41 9Q45 22 41 34" stroke="#fff9e8" stroke-width="4"/>
+          <path d="M18 19h18M21 16v6m6-6v6m6-6v6" stroke="#fff9e8" stroke-width="2.6" stroke-linecap="round"/>
+        </g></svg><span></span>
+      </button>
+      <button id="auxOne" class="sunkey" hidden></button><button id="auxTwo" hidden></button><button id="auxThree" hidden></button>
+    </div>
+  </footer>
+  <button id="lastPass" hidden><i data-icon="history"></i>刚才那球</button>
+  <button id="driveTools" hidden><i data-icon="shirt"></i>换个位置</button>
+</dialog>
+
+<dialog id="games" class="sheet pop" aria-labelledby="gamesTitle">
+  <header><button id="shelfBack" aria-label="返回" hidden><i data-icon="back"></i></button><h2 id="gamesTitle">想怎么玩？</h2><button data-close aria-label="关闭">×</button></header>
+  <div class="modes" id="allModes">
+    <button id="seeRoles" data-game="scrimmage"><i data-icon="shirt"></i><span><b id="lineupName">自由练习</b><small id="lineupTask">选个位置上场</small></span></button>
+    <button data-game="match"><i data-icon="cup"></i><span>连续比赛<small>过中线，冲达阵</small></span></button>
+    <button id="invite"><i data-icon="users"></i><span>一起玩<small id="inviteLabel">和朋友进同一房间</small></span></button>
+    <button id="school"><i data-icon="book"></i><span>跟着练<small>一步一步学动作</small></span></button>
+    <button id="drillShelf"><i data-icon="target"></i><span>专项挑战<small>练传球、接球和拔旗</small></span></button>
+    <button id="coachShelf"><i data-icon="board"></i><span>教练室<small>布阵、观战、看回放</small></span></button>
+  </div>
+  <div class="modes" id="drillModes" hidden>
+    <button data-game="qb_read"><i data-icon="bolt"></i><span>快速传球<small>1.5 秒内传给空位队友</small></span></button>
+    <button data-game="look_off"><i data-icon="eye"></i><span>眼神假动作<small>先看一边，再传向另一边</small></span></button>
+    <button data-game="wr_academy"><i data-icon="route"></i><span>跑线接球<small>摆脱防守，接球往前跑</small></span></button>
+    <button data-game="def_pursuit"><i data-icon="shield"></i><span>追防拔旗<small>追上拿球的人，拔掉腰旗</small></span></button>
+  </div>
+  <div class="modes" id="coachModes" hidden>
+    <button id="btnEnterHuddle"><i data-icon="plan"></i><span>战术板<small>摆阵型，画自己的跑线</small></span></button>
+    <button id="watchPlay"><i data-icon="eye"></i><span>看一球示范<small>交给电脑，从高处看全场</small></span></button>
+    <button id="openHistory"><i data-icon="history"></i><span>训练记录<small>重看最近打过的球</small></span></button>
+    <a href="/lab"><i data-icon="chart"></i><span>数据实验室<small>比较战术，模拟训练效果</small></span></a>
+  </div>
+  <button id="learnAgain"><i data-icon="play"></i>学传球和拔旗</button>
+  <p id="modeNotice" role="status" hidden></p>
+</dialog>
+<dialog class="sheet pop" id="gameMenu">
+  <header><h2>游戏设置</h2><button data-close aria-label="关闭">×</button></header>
+  <section class="choices">
+      <div class="duo">
+        <label><span class="caption">球员能力</span><select id="level"><option value="classmate">真实同学</option><option value="balanced">均衡竞技</option><option value="dec6">稳健接球</option></select></label>
+        <label><span class="caption">模拟速度</span><select id="speed"><option value="1">1× 标准</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label>
+      </div>
+      <div class="caption">7 对 7 房间设置 · 不影响单人短赛</div>
+      <div id="assist" class="seg"><button data-level="1">新手引导</button><button data-level="2">赛前预览</button><button data-level="3">真实视野</button></div>
+
+  </section>
+  <div class="gameList links">
+
+    <button id="helpBtn"><i data-icon="help"></i>操作指南</button>
+
+    <button id="fullBtn" title="切换全屏"><i data-icon="full"></i>切换全屏</button>
+  </div>
+</dialog>
+<dialog id="rooms" class="sheet pop">
+  <header><button data-learn="friends">联机跟练</button><h2>一起玩<span id="joinConnPill" aria-live="polite">连接中</span></h2><button data-close aria-label="关闭">×</button></header>
+  <form id="roomForm">
+    <div class="duo">
+      <label>昵称<input type="text" id="inJoinName" maxlength="14" required autocomplete="off"></label>
+      <label>房间号<input type="text" id="inJoinRoom" maxlength="12" required autocomplete="off"></label>
+    </div>
+    <button class="success" id="btnJoinRefresh">进房选位置</button>
+  </form>
+  <h3>邀请队友 <span id="inviteRoom"></span></h3>
+  <p>同一局域网内，队友打开下方地址即可进入当前房间。</p>
+  <div id="lanUrlsBox"></div>
+  <details>
+    <summary>跨网络联机</summary>
+    <p>开启后，这台主机的模拟器可通过公网链接访问。用完可随时关闭。</p>
+    <div class="row"><button id="btnStartTunnel">开启公网链接</button><button id="btnCopyPublicUrl" style="display:none">复制公网链接</button><button id="stopTunnel" hidden>关闭公网</button></div>
+    <p id="publicUrlBox"></p>
+  </details>
+</dialog>
+<dialog id="guide" class="sheet pop">
+  <header><h2>操作指南</h2><button data-group="0">全部跟练</button><button data-close aria-label="关闭">×</button></header>
+  <p>在「训练场」里点「跟着练」，每个动作都能单独试。单人开启新手引导时，接球和防守位置可以按住开球跟跑，看见提示后松手接球或拔旗。<br>想换人，点「训练场」里的「自由练习」。上场按空格开球，开球前点草地锁定视角，按 Esc 释放。触屏滑动转向，左侧摇杆移动。</p>
+  <h3>最后 12 码</h3><p>按住球或空格让队友跑动，松手暂停。点蓝队队友或按数字 1–6 传球。最多四次进攻，带球越过黄线就得分，被红队截走则提前结束。「刚才那球」里的试传不会改变成绩。</p><h3>四分卫</h3>
+  <p>新手引导下，开球后点队友头顶的号码传球，或按 1–4 传给对应外接手，5 传跑卫，6 传中锋。按住 Shift 再按数字可高吊。也可瞄准队友，左键轻点平传、长按挑传，滚轮改变弧度。Q 切换自由抛射，右键假传，F 交递。</p>
+  <h3>跑线与防守</h3>
+  <p>WASD 移动，Shift 冲刺，按住 Alt 转头，C 降低重心。跑线时左键接球，空格起跳，E 飞扑，G 回传。防守时左键拔旗，F 飞扑拔旗，右键抄截，E 拍球。</p>
+  <h3>回合间</h3>
+  <p>空格继续 · P 看回放 · B 战术板 · Tab 换位 · H 隐藏界面 · M 静音。回到首页后，点右上角的齿轮调整速度和辅助。</p>
+</dialog>
+<dialog id="history" class="sheet pop">
+  <header><h2>训练记录</h2><button data-learn="history">试一球</button><button data-close aria-label="关闭">×</button></header>
+  <p>仅保存在此浏览器，最多保留最近 20 档。点击一档查看当时的站位和回放。</p>
+  <div id="totals"></div><div id="recent"></div>
+</dialog>
+<dialog id="slowPlay" aria-label="分步练习">
+  <header>
+    <button id="slowHome" class="minor"><i data-icon="back"></i>首页</button>
+    <button id="slowRole" class="minor">换位置</button>
+    <button id="slowReal" class="minor">切到实时</button>
+  </header>
+  <div id="slowMarkers">
+    <span id="stepYou">你</span>
+    <button id="stepTarget" tabindex="-1"></button>
+    <div id="passChoices"></div>
+  </div>
+  <div id="slowDeck">
+    <div id="stepText" role="status" aria-live="polite"><strong></strong><span></span></div>
+    <div id="stepButtons"><button id="stepAlt" class="minor" hidden></button><button id="stepAction"></button><button id="stepRight" class="minor" hidden></button></div>
+  </div>
+</dialog>
+<dialog id="firstBall" aria-label="边玩边学">
+  <div id="lessonTop">
+    <button id="leaveLesson"><i data-icon="back"></i>首页</button>
+    <ol id="lessonSteps" aria-label="练习进度">
+      <li><b>1</b>传球</li><li><b>2</b>接球得分</li><li><b>3</b>拔旗</li>
+    </ol>
+    <button id="nextLessons" hidden>更多跟练 ›</button><button id="skipLesson">跳过教学<i data-icon="right"></i></button>
+  </div>
+  <div id="lessonMarkers">
+    <button id="openMate" class="mate" aria-label="传给左边的队友，数字键 6">6</button>
+    <button id="guardedMate" class="mate" aria-label="传给右边的队友，数字键 1">1</button>
+    <span id="fieldMark"></span>
+    <span id="playerMark">你</span>
+    <span id="ballMark" aria-hidden="true"></span>
+  </div>
+  <div id="lessonDeck">
+    <div id="lessonPrompt" role="status" aria-live="polite"><strong></strong><span></span></div>
+    <button id="lessonAct"><span></span><kbd></kbd><i data-icon="right"></i></button>
+  </div>
+  <div id="goalBurst" aria-hidden="true"></div>
+</dialog>
+<span id="assignment" hidden></span><div id="liveCue" hidden></div><div id="drivePrompt"><button id="snapBtn">空格开球</button><span id="cue"></span></div>
+<div id="receivers"></div>
+<div id="touchPad"><button id="showActions" aria-controls="actions" aria-expanded="false">更多动作</button><div id="stick"><b></b></div><div id="actions"></div></div>
+<div id="connection" hidden role="status"></div>
+<!-- OVERLAY 1: INTERACTIVE 2D HUDDLE BOARD -->
+<div class="overlay" id="huddleOverlay" role="dialog" aria-label="战术板">
+  <div class="modal">
+    <div class="modal-hd">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-weight:800;font-size:14px">战术板</span>
+        <button id="boardHome">返回首页</button><button class="sm sectionLearn" data-group="2">布阵跟练</button><span class="pill gd" id="huddleHostBadge">👑 战术主控</span>
+        <button class="sm" id="btnClaimHost" style="display:none">👑 接管战术板</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="success" id="btnGo3DTop" style="padding:5px 14px;font-weight:800">上场</button>
+      </div>
+    </div>
+    <div class="modal-bd huddle-grid">
+      <div class="board-col">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap">
+          <div style="display:flex;gap:4px">
+            <button id="boardZoom" class="sm">全场</button><button id="hudToolDrag" class="active sm">移动球员</button>
+            <button id="hudToolRoute" class="sm">画路线</button>
+            <button id="hudBtnUndo" class="sm">撤回</button>
+            <button id="hudBtnClear" class="sm warn">清空路线</button>
+          </div>
+        </div>
+        <div class="board-wrap"><canvas id="huddleCanvas"></canvas></div>
+        <div class="tiny" id="huddleSelHint">点击场上球员选中并移动球员，或切到「✏️ 画路线」点击草地绘制跑位折线。</div>
+      </div>
+
+      <div class="side-col">
+        <div class="tab-row">
+          <button class="sm active" id="tabHudQuick">选阵型</button>
+          <button class="sm" id="tabHudBook">战术本</button>
+          <button class="sm" id="tabHudAdv">规则</button>
+        </div>
+
+        <div id="hudTabBookPane" hidden>
+          <div class="sec"><div class="st">保存当前阵型</div>
+            <p class="tiny">进攻和防守一起保存在这台设备上。</p>
+          </div>
+        <div class="row plans"><select id="plans" aria-label="本机战术本"></select><button id="restorePlan">载入</button><button id="savePlan">保存战术</button><button id="deletePlan">删除</button></div>
+        </div>
+        <div id="hudTabQuickPane" style="display:flex;flex-direction:column;gap:8px">
+          <div class="sec">
+
+            <div class="switcher" id="playTabs"><button data-side="off" aria-pressed="true">进攻战术</button><button data-side="def">防守阵型</button></div>
+            <div id="playWheel"><button id="playPrev" aria-label="上一套"><i data-icon="left"></i></button>
+              <button id="playChooser" aria-expanded="false"><strong id="formationName"></strong><small>全部阵型　⌄</small></button>
+              <button id="playNext" aria-label="下一套"><i data-icon="right"></i></button></div>
+            <p id="formationTip" aria-live="polite"></p>
+            <div class="g2" id="hudPlayGrid"></div>
+            <div class="g2" id="hudDefGrid" hidden></div>
+          </div>
+          <div class="sec" id="hudDefInsp" style="display:none">
+            <div class="st"><span id="inspTitle">防守队员调整</span></div>
+            <div class="g2" style="margin-bottom:4px">
+              <select id="inspRole">
+                <option value="man">盯人 Man</option><option value="zone">区域 Zone</option>
+                <option value="match">转盯 Match</option><option value="robber">扫荡 Robber</option>
+                <option value="contain">锁边 Contain</option><option value="blitz">冲传 Blitz</option>
+                <option value="custom">手绘 Custom</option>
+              </select>
+              <select id="inspManT"></select>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="tiny">防区半径 <b id="vInspZr">8.0</b>码</span>
+              <input type="range" id="rInspZr" min="4" max="16" step="0.5" value="8" style="flex:1"/>
+            </div>
+          </div>
+        </div>
+
+        <div id="hudTabAdvPane" style="display:none;flex-direction:column;gap:8px">
+          <div class="sec">
+            <div class="st"><span>训练项目与赛制</span><span class="tiny" id="drillProgressLbl"></span></div>          <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="chkBlindDef"/> 隐藏防守
+          </label>
+
+            <select id="sDrill" style="margin-bottom:5px"></select>
+            <div class="tiny" id="drillDesc" style="color:#7dd3fc"></div>
+            <div class="g2" style="margin-top:6px">
+              <select id="sHudMode"><option value="drill">🎯 自由演练 (固定码线)</option><option value="match">🏆 连续比赛</option></select>
+              <select id="sHudRoster"><option value="classmate">😅 真实同学</option><option value="dec6">⚡ 稳健接球</option><option value="balanced">⚖️ 均衡竞技</option></select>
+            </div>
+            <div style="margin-top:6px">
+              <select id="sHudRules"><option value="yfl">🏫 YFL 云谷联赛 7v7 规则 (默认)</option><option value="ifaf">🌐 IFAF 国际标准 7v7 规则</option></select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+              <span class="tiny" style="white-space:nowrap">开球线 <b id="vHudLos" style="color:#38bdf8">20</b> 码</span>
+              <input type="range" id="rHudLos" min="5" max="54" value="20" style="flex:1"/>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="st"><span>场上辅助</span></div>
+            <div class="g3" id="tierBtns"><button class="sm" data-tier="1">新手引导</button><button class="sm" data-tier="2">赛前预览</button><button class="sm" data-tier="3">真实视野</button></div>
+            <div class="tiny" id="tierDesc"></div>
+          </div>
+          <div class="sec">
+            <div class="st"><span>场上 14 人位置认领</span><span class="tiny" id="hudOnlineCount">1 人在线</span></div>
+            <div class="g4" id="hudOffSlots" style="margin-bottom:4px"></div>
+            <div class="g4" id="hudDefSlots"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY 2: INSTANT COACHING FILM ROOM -->
+<div class="overlay" id="filmOverlay" role="dialog" aria-label="看回放" data-panel="review">
+  <div class="modal">
+    <div class="modal-hd">
+      <div style="font-weight:800;font-size:14px">看回放</div>
+      <div style="display:flex;gap:6px">
+        <button id="filmHome">返回首页</button><button class="sm sectionLearn" data-group="3">复盘跟练</button>
+        <button class="success sm" id="btnFilmNext">下一球</button>
+        <button class="purple sm" id="btnFilmHuddle">战术板</button>
+      </div>
+    </div>
+    <div class="modal-bd film-grid">
+      <div class="board-col">
+        <div id="milestones"></div><div class="board-wrap"><canvas id="filmCanvas"></canvas></div>
+        <div style="display:flex;align-items:center;gap:6px;background:rgba(15,23,42,.9);border:1px solid var(--bd);border-radius:8px;padding:6px 9px">
+          <button class="sm primary" id="btnFilmPlayPause">▶ 播放</button>
+          <input type="range" aria-label="回放进度" id="rFilmScrub" min="0" max="100" value="100" style="flex:1"/>
+          <span id="lblFilmTime" style="font-family:ui-monospace,monospace;font-size:11px;min-width:46px">0.00s</span>
+          <button class="sm" id="btnFilm03">0.3×</button>
+          <button class="sm active" id="btnFilm05">0.5×</button>
+          <button class="sm" id="btnFilm10">1×</button>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div id="filmMetrics"></div>
+        <div class="switcher" id="filmTabs"><button data-panel="review" aria-pressed="true">看关键点</button><button id="tryPass" data-panel="compare" hidden>换人试传</button><button data-panel="pov">换视角</button></div>
+        <section id="compare" class="sec" hidden>
+          <div class="st"><strong>换人试传</strong><button id="actualPlay">回到原球</button></div>
+          <p class="tiny">拖动滑块选择出手时间，点队友试传。不改变原成绩。</p>
+          <div class="row"><input id="choiceTime" type="range" min="0" max="2" step=".02" aria-label="改在何时试传"><b id="choiceLabel"></b><label><input id="lob" type="checkbox"> 高吊</label></div>
+          <div id="options"></div>
+          <div id="alternative" aria-live="polite"></div>
+        </section><div class="dg ok" id="filmResultSummary">—</div>
+        <div class="dg gd" id="filmMissedWindow" style="display:none"></div>
+        <div class="sec" id="filmDrillBox" style="display:none">
+          <div class="st"><span>🎯 专项训练战绩</span><button class="sm" id="btnResetDrill">🔄 重新计10组</button></div>
+          <div id="filmDrillStats" class="tiny"></div>
+        </div>
+        <details class="sec" id="originalGrades">
+          <summary>查看球员评分</summary>
+          <div id="filmGradesList" style="display:flex;flex-direction:column;gap:7px"></div>
+        </details>
+        <div id="pov" class="sec">
+          <div class="st"><span>从谁的视角看？</span></div>
+          <div style="display:flex;gap:6px">
+            <select aria-label="回放视角" id="sFilmPov" style="flex:1"></select>
+            <button class="primary sm" id="btnWatch3DPov">播放</button>
+          </div>
+          <div class="tiny" style="margin-top:4px">试试从防守者的视角，看看四分卫何时暴露了传球意图。</div>
+        </div>
+        <div id="filmXpBox" class="g2" style="display:none">
+          <button class="primary" id="btnFilmXp1">🎯 打 1 分附加分 (5码)</button>
+          <button class="warn" id="btnFilmXp2">🔥 打 2 分附加分 (10码)</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FLOATING 3D POV REPLAY BAR (shown while watching 3D replay inside stadium) -->
+<div id="replayPeekBar">
+  <span class="pill" id="peekPovLbl">3D 复盘中</span>
+  <input type="range" id="peekScrub" aria-label="第一人称回放进度" min="0" max="1"><button class="sm primary" id="btnPeekPlayPause">⏸ 暂停</button>
+  <button class="sm" id="btnPeek03">0.3×</button>
+  <button class="sm" id="btnPeek05">0.5×</button>
+  <button class="sm" id="btnPeek10">1×</button>
+  <button class="sm warn" id="btnPeekBack">🔙 返回复盘面板</button>
+</div>
+
+<script type="module">
+try {
+  await import('./js/arena.js');
+} catch (error) {
+  console.error(error);
+  const status = document.getElementById('joinConnPill');
+  status.textContent = '球场加载失败，请重新运行 start_lan.command 打开终端显示的地址。';
+  document.querySelector('#joinOverlay').classList.add('show');
+  document.querySelector('#job').textContent = '请使用支持 WebGL 2 的浏览器并开启图形加速。也可打开数据实验室进行 2D 演练。';
+  // A running pre-upgrade server has an older static asset allowlist.
+  if (location.port === '8080') {
+    const info = await fetch('/api/info').then(r => r.json()).catch(() => null);
+    if (info && !info.campusModel) {
+      const url = new URL(location.href);
+      url.port = '8081';
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.textContent = ' 打开新版云谷操场';
+      status.append(link);
+    }
+  }
+}
+</script>
+</body>
+</html>

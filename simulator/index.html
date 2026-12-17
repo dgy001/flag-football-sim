@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>数据实验室 · 云谷腰旗</title>
+<link rel="icon" href="data:,">
+<script src="./engine.js"></script>
+<script src="./js/analysis.js"></script>
+<style>
+:root{--bg:#070b14;--p1:#121b2d;--p2:#0d1422;--bd:#25354f;--tx:#e2e8f0;--mu:#94a3b8;--ac:#38bdf8;--gd:#facc15;--gn:#22c55e;--or:#f97316;--rd:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+header{height:44px;background:var(--p1);border-bottom:1px solid var(--bd);padding:0 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:6px}
+header h1{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.badge{font-size:10.5px;background:rgba(56,189,248,.16);color:var(--ac);padding:2px 6px;border-radius:99px;border:1px solid rgba(56,189,248,.35)}
+.toolbar,.mode-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+button{background:#1d2b44;color:var(--tx);border:1px solid var(--bd);padding:4px 9px;border-radius:6px;font-size:11.5px;cursor:pointer;font-weight:500}
+button:hover{background:#293c5e}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:600}
+button.success{background:#15803d;border-color:#22c55e;color:#fff;font-weight:600}
+button.warn{background:#c2410c;border-color:#f97316;color:#fff;font-weight:600}
+button.purple{background:#7e22ce;border-color:#c084fc;color:#fff;font-weight:600}
+button.danger{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+button.active{background:#0284c7;border-color:#7dd3fc;color:#fff}
+button.sm{padding:3px 7px;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.canvas-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;background:#060a12;min-width:0}
+.canvas-topbar,.hud-strip,.lan-board{width:100%;max-width:650px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.canvas-topbar{margin-bottom:5px}
+.lan-board{margin-bottom:5px;background:linear-gradient(90deg,rgba(37,99,235,.22),rgba(13,20,34,.95),rgba(220,38,38,.22));border:1px solid var(--bd);border-radius:7px;padding:5px 10px;font-size:11.5px;display:none}
+.lan-score{font-family:ui-monospace,monospace;font-weight:800;font-size:13px}
+.hint-bar{font-size:10.5px;color:var(--mu);background:var(--p1);padding:3px 8px;border-radius:5px;border:1px solid var(--bd)}
+.canvas-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+canvas{border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid var(--bd);cursor:crosshair;max-height:100%;max-width:100%}
+.hud-strip{margin-top:5px;background:var(--p1);border:1px solid var(--bd);border-radius:7px;padding:5px 10px;font-size:11px}
+.hud-val{font-family:ui-monospace,monospace;font-weight:700;color:var(--ac)}
+.sidebar{width:535px;flex-shrink:0;background:var(--p1);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--bd);background:var(--p2);flex-shrink:0}
+.tab{flex:1;padding:9px 3px;text-align:center;font-size:11px;font-weight:700;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.active{color:var(--ac);border-bottom-color:var(--ac);background:var(--p1)}
+.tc{flex:1;overflow-y:auto;padding:9px 11px;display:none}.tc.active{display:block}
+.sec{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.st{font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.ctl{margin-bottom:6px}.ctl:last-child{margin-bottom:0}
+.ctl label{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:2px}
+.ctl .val{font-family:ui-monospace,monospace;color:var(--ac);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--ac);cursor:pointer;height:5px}
+input[type=text]{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:4px 7px;font-size:11.5px;width:100%}
+select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:4px 7px;font-size:11.5px}
+.chk{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;margin-top:5px;cursor:pointer}
+.chk input{accent-color:var(--ac)}
+.tiny{font-size:10.5px;color:var(--mu);line-height:1.4}
+table.tb{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:5px}
+table.tb th{text-align:left;color:var(--mu);padding:4px 3px;border-bottom:1px solid var(--bd);font-size:9.8px;white-space:nowrap}
+table.tb td{padding:5px 3px;border-bottom:1px solid rgba(37,53,79,.5);font-family:ui-monospace,monospace;white-space:nowrap}
+table.tb tr.clk{cursor:pointer}table.tb tr.clk:hover{background:rgba(56,189,248,.13)}
+table.tb tr.act{background:rgba(250,204,21,.15)}
+table.tb tr.dual{background:rgba(34,197,94,.12)}
+.tag{display:inline-block;padding:1px 4px;border-radius:4px;font-size:9.5px;font-family:sans-serif;font-weight:700}
+.t1{background:rgba(250,204,21,.22);color:#fde047}.t2{background:rgba(56,189,248,.2);color:#7dd3fc}
+.td{background:rgba(34,197,94,.22);color:#4ade80}.tb2{background:rgba(239,68,68,.2);color:#fca5a5}
+.tm{background:rgba(148,163,184,.16);color:#cbd5e1}
+.pw{height:5px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:5px;display:none}
+.pb{height:100%;background:linear-gradient(90deg,#0284c7,#22c55e);width:0%}
+.card{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:7px 9px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.card .title{font-size:12px;font-weight:700;color:#e2e8f0}
+.card .meta{font-size:10.5px;color:var(--mu);margin-top:2px}
+.roi{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:7px 9px;margin-bottom:5px}
+.roih{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-bottom:4px;gap:6px}
+.roibg{height:7px;background:var(--p1);border-radius:99px;overflow:hidden}.roif{height:100%;border-radius:99px}
+.pills{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.pill{padding:3px 7px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent;opacity:.82}
+.pill.off{background:rgba(59,130,246,.2);color:#93c5fd;border-color:rgba(59,130,246,.4)}
+.pill.def{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.pill.sel{opacity:1;outline:2px solid var(--gd)}
+.dg{font-size:11px;line-height:1.45;padding:6px 8px;border-radius:6px;border-left:3px solid;margin-top:5px}
+.dg-i{background:rgba(56,189,248,.1);border-color:#38bdf8;color:#bae6fd}
+.dg-o{background:rgba(34,197,94,.1);border-color:#22c55e;color:#bbf7d0}
+.dg-w{background:rgba(249,115,22,.12);border-color:#f97316;color:#fed7aa}
+.hist-list{max-height:210px;overflow-y:auto;margin-top:5px}
+.hist-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:5px 8px;margin-bottom:4px;font-size:10.8px}
+.hm-wrap{overflow-x:auto;margin-top:6px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);padding:4px}
+.hm-tb{width:100%;border-collapse:collapse;font-size:10px;text-align:center}
+.hm-tb th{color:var(--mu);padding:3px 2px;font-weight:600;border-bottom:1px solid var(--bd);white-space:nowrap}
+.hm-tb th.sack-col{color:#fca5a5;background:rgba(239,68,68,.12)}
+.hm-tb td.hm-lbl{text-align:left;font-weight:700;color:#e2e8f0;padding:3px 5px;white-space:nowrap}
+.hm-cell{padding:3px 2px;border-radius:4px;cursor:pointer;font-family:ui-monospace,monospace;font-weight:700;border:1px solid rgba(15,23,42,.55);transition:transform .1s ease}
+.hm-cell:hover{outline:1.5px solid #fde047}
+.hm-cell.best{outline:2px solid #facc15}
+
+:root{--bg:#0a1015;--p1:#111a20;--p2:#0d141a;--bd:#2c3841;--ac:#baf64a;--mu:#a4b3c2}
+body{height:100dvh}
+header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 18px;gap:10px}
+header h1{font-size:17px}
+header h1 i{font:italic 950 23px 'Avenir Next',sans-serif;color:var(--ac);margin-right:6px}
+button,button.sm{font:600 12px/1.35 -apple-system,'PingFang SC',sans-serif;padding:7px 10px;background:#1c2932}
+button:hover{background:#30434e}
+button.primary,button.success{background:var(--ac);color:#10190f;border-color:transparent}
+button.active,.tab.active{background:#253320;border-color:#96c745;color:var(--ac)}
+button.purple{background:#294561;color:#e0eefa;border-color:#547492}
+.canvas-area{background:radial-gradient(ellipse at center,#16292e,var(--bg));padding:12px}
+#bridge3dBar{background:#152029!important;border-color:var(--bd)!important;gap:8px!important;padding:10px}
+#bridge3dText{color:#c0d2e4!important;font-size:12px!important}
+#bridge3dBar select,#bridge3dBar input{font-size:12px!important;height:30px}
+#bridge3dBar .sm{padding:6px 8px}
+canvas{touch-action:none;user-select:none}
+.canvas-topbar,.hud-strip,.lan-board{max-width:740px;margin-bottom:8px}
+.hud-strip,.hint-bar,.tiny,.chk,.dg,.ctl label{font-size:12px}
+.sidebar{width:clamp(460px,41vw,644px);min-width:0}
+.tab{font-size:13px;white-space:nowrap;padding:13px 5px}
+.tc{padding:14px}.sec{padding:13px;margin-bottom:12px}
+.st{font-size:14px;margin-bottom:10px;flex-wrap:wrap}
+.st label{font-size:12px;color:#bccdd7}
+#scanSamples{width:auto;font-size:13px}
+#scanStatus{margin:6px 0;font-size:12px;color:var(--ac)}
+#scanOut{overflow:auto}
+#t-scan .g3 button{background:#19252e;color:#d9e7ef;border:1px solid var(--bd)}
+#t-scan .g3 button:hover{border-color:#91a8bd}
+#t-scan .g3 button[aria-pressed=true]{background:#183654;border-color:#6fb9fb;color:#c5e6ff}
+#t-scan .g3 button[aria-pressed=true][onclick^=loadDef]{background:#472128;border-color:#fc8b89;color:#ffc2bd}
+.hm-cell{padding:6px 3px}
+@media(max-width:960px),(max-height:500px){
+ body{overflow:auto;height:auto;min-height:100dvh}
+ .main{display:block;flex:none}
+ .canvas-area{height:clamp(610px,80dvh,890px);padding:8px}
+ .sidebar{width:100%;border:0;display:block}
+ .tc{padding:8px;overflow:visible}
+ .tabs{position:sticky;top:0;z-index:2}
+ header{padding:10px}
+ .tab{font-size:12px;padding:11px 2px}
+ .toolbar{gap:5px}
+ .sec{padding:10px}
+ .g3 button,button.sm,button{padding:7px 5px;font-size:11px}
+ #hintText{display:none}
+ #bridge3dBar{padding:7px}
+ .hud-strip{margin-bottom:0}
+}
+@media(max-width:480px){
+ .canvas-area{height:clamp(670px,88dvh,790px)}
+ .st,.tiny,.chk{font-size:11px}
+ #t-scan .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .canvas-topbar .mode-group button{padding:7px 4px}
+}
+</style>
+<style>
+/* Use the same colors and controls as the tactics board. */
+:root{--ac:#ffda37;--bg:#0b2549;--p1:#112e53;--bd:#ffffff22;--mu:#c1dafa;--tx:#f8fcff}
+body{background:var(--bg);color:var(--tx)}
+header{background:#0a2448;padding:14px 3vw}
+.labHome,.labPlayback{display:flex;align-items:center;gap:16px}
+.labHome h1{font-size:clamp(16px,2vw,22px);font-weight:850}
+body button,body button.sm,body select,body input[type=text]{background:#24486f;color:white;padding:9px 13px;font-size:14px;border-radius:13px;border:1px solid #ffffff24}
+body button:hover,body button.sm:hover,body select:hover{background:#356396}
+body button:focus-visible,summary:focus-visible{outline:3px solid #fff49f;outline-offset:1px}
+button#btnPlay,body button.active,body button.primary:not(:disabled),body button.active.sm,body button.success{background:var(--ac);color:#0a264b;border-color:transparent}
+.toolbar{gap:12px}
+button#openStage{color:#0d335d;background:#fffef7;border-radius:40px}
+body:not(.duel) :is(#btnModeSolo,[data-t=lan]),body.duel :is(#btnModeLan,#openStage),[hidden]{display:none!important}
+.canvas-area{background:#10375a;padding:12px 2vw 18px;gap:12px}
+.canvas-topbar,.hud-strip{background:none;border:0;margin:0;padding:0;flex-wrap:wrap;gap:6px;color:#c9e3ff}
+#zones{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.canvas-wrap{background:#0b3548;border-radius:18px;overflow:hidden}
+.canvas-wrap canvas{box-shadow:none;border:none}
+.labPlayback{justify-content:center;gap:10px}
+button#btnPlay{padding:10px 28px;font-size:17px;border-radius:60px;font-weight:900;min-width:138px}
+button#btnPlay:hover,body button.primary:hover{filter:brightness(1.1)}
+#btnSlow,#btnReset{border-radius:40px}
+#btnReset{background:transparent;color:white}
+body:has(#modeDrag.active) :is(#btnUndoPt,#btnClearRoute){display:none}
+.sidebar{width:clamp(420px,36vw,620px);background:#102e53}
+.tabs{background:#0a2448;border:0;padding:10px;gap:6px}
+button.tab{font-size:15px;border:0;background:none;color:#c3dafa}
+button.tab.active{background:var(--ac);color:#0b264c}
+.tc{padding:16px}
+.sec,.dg{border-radius:18px;background:#193c63;border:none;padding:16px}
+.sec .st{font-size:16px;color:white;font-weight:800}
+.sec .tiny,.sec label,.sec .val,.dg{font-size:13px;line-height:1.55}
+.ctl{margin:10px 0}
+.lead{font-size:14px;line-height:1.55;color:#cee3ff;margin-bottom:18px}
+.sidebar summary{cursor:pointer;display:flex;align-items:center;gap:12px;font-weight:800;list-style:none;font-size:16px;min-height:35px}
+.sidebar summary::-webkit-details-marker{display:none}
+.sidebar summary:after{content:'⌄';margin-left:auto;line-height:1;font-size:18px}
+.sidebar details[open]>summary:after{rotate:180deg}
+.sidebar details[open]>summary{margin-bottom:14px}
+#t-scan details[name=teams]{background:#244d79;border-radius:15px;padding:10px 14px;margin:9px auto 0}
+#t-scan details[name=teams] strong{font-size:16px;color:white}
+#t-scan #offList summary{color:#95d7ff}
+#t-scan #defList summary{color:#ffb2af}
+#t-scan .g3 button{background:#17375b;border-radius:10px;font-size:13px}
+#t-scan .g3 button[aria-pressed=true]{color:#0a254b;background:var(--ac)}
+#btnSavePlay,#btnSaveDef{width:100%;margin-top:5px;background:#d5eeff;color:#102c54}
+#stage{margin:auto;color:white;background:#122d55;border:3px solid white;padding:22px;border-radius:22px;width:min(460px,94vw)}
+#stage::backdrop{background:#021226bc}
+#stage #bridge3dBar,#stage #bridge3dBar>div{display:flex;flex-direction:column;gap:9px!important;align-items:stretch!important;background:none!important;width:100%;margin:0;border:0;padding:0}
+#stage #bridge3dText{font-size:14px!important;line-height:1.6;color:white!important}
+#stage #bridge3dBar :is(input,select,button){width:100%!important;padding:9px!important;font-size:15px!important}
+#stage #bridge3dBar select{height:auto;min-height:42px;line-height:1.3}
+#stage #btnEnter3DBar{background:var(--ac);color:#0d2c57}
+@media(max-width:960px),(max-height:500px){
+ .sidebar{width:100%}
+ .canvas-area{height:clamp(438px,59dvh,760px);padding:9px;gap:8px}
+ body button,body button.sm,button.tab{padding:8px;font-size:13px}
+ .tc{padding:10px}
+ header{padding:9px;gap:8px}
+ .toolbar,.labHome{gap:6px}
+ .sec,.dg{padding:12px}
+ #stage{max-height:90dvh}
+ .labPlayback{gap:6px}
+ .labPlayback #btnPlay{font-size:15px;min-width:110px;padding:9px 12px}
+ #zones{font-size:12px}
+}
+@media(max-width:560px){
+ header{justify-content:center}
+ .labHome{width:100%;justify-content:space-between}
+ .toolbar{width:100%;justify-content:space-between}
+ .hud-strip{justify-content:center;font-size:11px}
+ .canvas-topbar .mode-group button{font-size:12px}
+ .tabs{padding:6px}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="labHome"><button id="btnJoin3DOnly">‹ 回球场</button><h1>数据实验室</h1></div>
+  <div class="toolbar">
+    <button id="labLearn">跟着练</button>
+    <button id="btnModeLan">双人教练战</button>
+    <button id="btnModeSolo">回到单人练习</button>
+    <button id="openStage">带战术上场</button>
+  </div>
+</header>
+<dialog id="stage" aria-label="带战术上场">
+  <div class="st">应用到哪个房间？<button id="closeStage" aria-label="关闭">×</button></div>
+    <div class="lan-board" id="bridge3dBar" style="display:flex;border-color:#a855f7;background:linear-gradient(90deg,rgba(126,34,206,.24),rgba(13,20,34,.95),rgba(2,132,199,.22));gap:6px">
+      <div id="bridge3dText" style="font-size:11px;color:#e9d5ff;font-weight:600">确认房间和位置后，将用这套战术开球。</div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <span class="tiny">房间</span>
+        <input type="text" id="in3dRoom" value="FIELD1" style="width:62px;padding:2px 5px;font-size:11px"/>
+        <span class="tiny">昵称</span>
+        <input type="text" id="in3dName" value="同学" style="width:64px;padding:2px 5px;font-size:11px"/>
+        <select aria-label="上场位置" id="s3dSlot" style="width:82px;padding:2px 4px;font-size:11px">
+          <option value="">选位:自动</option>
+          <option value="QB">QB 四分卫</option>
+          <option value="WR1">WR1 外接手</option>
+          <option value="WR2">WR2 外接手</option>
+          <option value="WR3">WR3 外接手</option>
+          <option value="WR4">WR4 外接手</option>
+          <option value="RB">RB 跑卫</option>
+          <option value="C">C 中锋</option>
+          <option value="RUSH">RUSH 冲传</option>
+          <option value="CON1">CON1 防守</option>
+          <option value="ROB">ROB 扫荡</option>
+          <option value="CON2">CON2 防守</option>
+          <option value="CB1">CB1 角卫</option>
+          <option value="FS">FS 自由安全</option>
+          <option value="CB2">CB2 角卫</option>
+          <option value="SPEC">👀 观战</option>
+        </select>
+        <select aria-label="比赛模式" id="s3dMode" style="width:78px;padding:2px 4px;font-size:11px">
+          <option value="drill">自由演练</option>
+          <option value="match">完整比赛</option>
+        </select>
+        <select aria-label="球员能力" id="s3dRoster" style="width:84px;padding:2px 4px;font-size:11px">
+          <option value="dec6">稳健接球</option>
+          <option value="classmate">真实同学</option>
+          <option value="balanced">均衡竞技</option>
+        </select>
+        <button id="btnEnter3DBar" class="purple sm">确认带战术上场</button>
+        
+      </div>
+    </div>
+</dialog>
+<div class="main">
+  <div class="canvas-area">
+    <div class="lan-board" id="lanBoard">
+      <div><span style="color:#60a5fa;font-weight:700" id="bdNameA">蓝队 A</span> <span class="lan-score" id="bdScore">0 : 0</span> <span style="color:#f87171;font-weight:700" id="bdNameB">红队 B</span></div>
+      <div style="font-weight:700;color:#fde047" id="bdSituation">等待开赛</div>
+      <div><span class="hud-val" id="bdClock">⏱ —</span> · <span id="bdConn" style="color:#f87171">🔴 未连接</span></div>
+    </div>
+    <div class="canvas-topbar">
+      <div class="mode-group">
+        <button id="modeDrag" class="active sm">移动球员</button>
+        <button id="modeRoute" class="sm">画路线</button>
+        <button id="btnUndoPt" class="sm">撤回</button>
+        <button id="btnClearRoute" class="sm danger">清空</button>
+        <button id="btnFullView" class="sm">全场</button>
+      </div>
+      <label id="zones"><input type="checkbox" id="showZones">显示防区</label><div hidden id="hintText"></div>
+    </div>
+    <div class="canvas-wrap"><canvas id="fieldCanvas"></canvas></div>
+    <div class="labPlayback">
+      <button id="btnPlay" class="success">▶ 播放演示</button>
+      <button id="btnSlow">半速</button>
+      <button id="btnReset">回到开球前</button>
+    </div>
+    <div class="hud-strip">
+      <div>模式:<span class="hud-val" id="hudTarget">WR2</span></div>
+      <div>时间:<span class="hud-val" id="hudTime">0.00s</span></div>
+      <div>球高:<span class="hud-val" id="hudAlt">—</span></div>
+      <div>空位:<span class="hud-val" id="hudSep">—</span></div>
+      <div>结果:<span class="hud-val" id="hudResult">—</span></div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="tabs">
+      <button class="tab" data-t="lan">教练战</button>
+      <button class="tab active" data-t="scan">战术</button>
+      <button class="tab" data-t="roi">训练</button>
+      <button class="tab" data-t="set">参数</button>
+      <button class="tab" data-t="ros">球员</button>
+    </div>
+
+    <!-- LAN TAB -->
+    <div class="tc" id="t-lan">
+      <div class="sec">
+        <div class="st"><span>1. 局域网房间与连接</span><span class="badge" id="lanSeatBadge">未入座</span></div>
+        <div class="dg dg-i" id="lanHostBox" style="margin:0 0 7px">
+          <b>主机直连地址：</b><span id="lanUrlText">请通过 <code>node server.js</code> 启动后打开 http://localhost:8080</span>
+        </div>
+        <div class="g3" style="margin-bottom:6px">
+          <input type="text" id="inLanRoom" value="LAN1" placeholder="房间号"/>
+          <input type="text" id="inLanName" value="教练" placeholder="你的昵称"/>
+          <button class="primary sm" id="btnLanJoin">连接 / 进房</button>
+        </div>
+        <div class="g3" style="margin-bottom:6px">
+          <button class="sm" id="btnSeatA">坐蓝队 A</button>
+          <button class="sm" id="btnSeatB">坐红队 B</button>
+          <button class="sm" id="btnSeatSpec">观战</button>
+        </div>
+        <div class="g2" style="margin-bottom:6px">
+          <div>
+            <div class="tiny" style="margin-bottom:2px">对战模式</div>
+            <select id="sLanMode"><option value="match">🏆 完整比赛 (5码→30码→TD+附加分)</option><option value="drill">🎯 自由演练 (固定码线反复对抗)</option></select>
+          </div>
+          <div>
+            <div class="tiny" style="margin-bottom:2px">每档思考限时</div>
+            <select id="sLanClock"><option value="45">45 秒 (推荐)</option><option value="30">30 秒</option><option value="60">60 秒</option><option value="0">不限时</option></select>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:6px">
+          <div>
+            <div class="tiny" style="margin-bottom:2px">双方体能与QB共享规则</div>
+            <select id="sLanRoster">
+              <option value="dec6">⚡ 12/6实战模拟 (攻8s慢新 vs 防6s/100%拔旗)</option>
+              <option value="balanced">⚖️ 双方均衡竞技 (攻防同速 7.0m/s / 75%拔旗)</option>
+            </select>
+          </div>
+          <div id="lanDrillLosBox" style="display:none">
+            <div class="tiny" style="margin-bottom:2px">演练启球线: <b id="vLanLos">20码</b></div>
+            <input type="range" id="rLanLos" min="5" max="54" step="1" value="20"/>
+          </div>
+        </div>
+        <div class="g3">
+          <button class="success sm" id="btnLanStart">开始新比赛</button>
+          <button class="sm" id="btnLanSwap">互换攻防</button>
+          <button class="danger sm" id="btnLanReset">重置回大厅</button>
+        </div>
+      </div>
+
+      <!-- CONTEXT-AWARE COMMAND CONSOLE -->
+      <div class="sec" id="lanCmdSec">
+        <div class="st"><span id="lanCmdTitle">2. 本档指挥台</span><span class="badge" id="lanPhaseBadge">LOBBY</span></div>
+        <div id="lanCmdBody"><div class="tiny">连入房间并入座后，点击「▶ 开始新比赛」即可开始盲选锁定对抗！</div></div>
+      </div>
+
+      <!-- HISTORY & REPLAY -->
+      <div class="sec">
+        <div class="st"><span>3. 比赛战报 & 一键复盘</span><button class="sm" id="btnExportHist">导出 JSON</button></div>
+        <div class="hist-list" id="lanHistList"><div class="tiny">暂无已完成回合。</div></div>
+      </div>
+    </div>
+
+    <div class="tc active" id="t-scan">
+      <div class="sec">
+        <div class="st"><span>试试这套打法</span><span hidden id="curLabel"></span></div>
+        <p class="lead">点播放，看黄线上的队友能不能接到球。</p>
+        <details id="offList" name="teams"><summary>进攻 <strong id="offName"></strong></summary>
+        <div class="tiny" style="margin-bottom:3px">经典战术</div>
+        <div class="g3">
+          <button class="sm" onclick="loadOff('flood')">强侧过载</button>
+          <button class="sm" onclick="loadOff('mesh')">交叉Mesh</button>
+          <button class="sm" onclick="loadOff('verts')">四纵深</button>
+          <button class="sm" onclick="loadOff('pa_slant')">假跑斜线</button>
+          <button class="sm" onclick="loadOff('checkdown')">破铁壁短拉</button>
+          <button class="sm" onclick="loadOff('sweep')">边路跑球</button>
+          <button class="sm" onclick="loadOff('double_qb')">双 QB 战术</button>
+        </div>
+        <div class="tiny" style="margin:6px 0 3px">更多战术</div>
+        <div class="g3">
+          <button class="sm primary" onclick="loadOff('spot_bunch')">Spot三角</button>
+          <button class="sm primary" onclick="loadOff('y_cross')">Y-Cross交叉</button>
+          <button class="sm primary" onclick="loadOff('sail_trips')">Trips Sail</button>
+          <button class="sm primary" onclick="loadOff('center_leak_drag')">中锋Drag</button>
+          <button class="sm primary" onclick="loadOff('quick_out_smash')">Quick Smash</button>
+          <button class="sm primary" onclick="loadOff('stick_quick')">Quick Stick</button>
+          <button class="sm primary" onclick="loadOff('rb_angle_cross')">RB Angle</button>
+        </div>
+        <div id="customBar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px"></div>
+        <button id="btnSavePlay" class="sm">收藏当前进攻</button>
+        </details>
+        <details id="defList" name="teams"><summary>防守 <strong id="defName"></strong></summary>
+        <div class="g3">
+          <button class="sm warn" onclick="loadDef('user_custom')">你的定制防线</button>
+          <button class="sm danger" onclick="loadDef('iron_wall')">🧱 7人铁壁</button>
+          <button class="sm" onclick="loadDef('cover3_match')">Cover3转盯</button>
+          <button class="sm" onclick="loadDef('double_blitz')">双冲传</button>
+          <button class="sm" onclick="loadDef('bracket')">双人包夹</button>
+          <button class="sm" onclick="loadDef('cover2')">Cover2</button>
+          <button class="sm" onclick="loadDef('cover1')">Cover1盯人</button>
+        </div>
+        <div id="customDefBar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px"></div>
+        <button id="btnSaveDef" class="sm">收藏当前防线</button>
+        </details>
+
+      </div>
+
+      <details class="sec" id="passStudy" name="study">
+        <summary>传给谁最合适？</summary>
+        <div class="st"><label>每个方案模拟
+          <select id="scanSamples"><option value="50">50 次</option><option value="200" selected>200 次</option><option value="500">500 次</option></select></label></div>
+        <button class="primary" id="btnScanAll" style="width:100%">开始全员扫描</button>
+        <div id="scanStatus" role="status"></div>
+        <label class="chk"><input type="checkbox" id="chkAutoT" checked> 自动选择出手时间（取消后固定为 <span id="lblFixT">1.80</span>s）</label>
+        <label class="chk"><input type="checkbox" id="chkAutoAp" checked> 自动选择传球弧线</label>
+        <div class="pw" id="pScan"><div class="pb" id="bScan"></div></div>
+        <div id="scanOut"><div class="dg dg-i">扫描完成后，点格子可以看一次试传。</div></div>
+      </details>
+      <details class="sec" id="playStudy" name="study">
+        <summary>哪套进攻更有效？</summary>
+        <div class="st"><span>比较全部进攻</span><button class="purple sm" id="btnFindPB">开始对比</button></div>
+        <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="chkMultiD"> 同时测试 5 种防守（默认只测试当前防线）</label>
+        <div id="bookStatus" class="tiny" role="status"></div><div class="pw" id="pPB"><div class="pb" id="bPB"></div></div>
+        <div id="pbOut"></div>
+      </details>
+    </div>
+
+    <div class="tc" id="t-roi">
+      <div class="sec">
+        <div class="st">训练收益对比</div>
+        <div class="tiny" style="margin-bottom:7px">每组模拟 350 次，只改变一项能力。结果用于比较各项能力对当前战术的影响，实际训练效果因人而异。</div>
+        <div class="g2">
+          <button class="primary" id="btnOffROI">对比进攻训练</button>
+          <button class="warn" id="btnDefROI">对比防守训练</button>
+        </div>
+        <div id="trainingStatus" class="tiny" role="status"></div><div class="pw" id="pROI"><div class="pb" id="bROI"></div></div>
+      </div>
+      <div id="roiOut"><div class="dg dg-i">选一方开始模拟，查看平均推进、失误率和达阵率的变化。</div></div>
+    </div>
+
+    <div class="tc" id="t-set">
+      <div class="sec">
+        <div class="st"><span>传球和跑球</span><span class="badge" id="ballFeas">可行</span></div>
+        <div class="g2" style="margin-bottom:6px">
+          <button id="bPass" class="active sm" onclick="setType('pass')">传球 Pass</button>
+          <button id="bRun" class="sm" onclick="setType('run')">交递跑球 Run</button>
+        </div>
+        <div class="ctl"><label><span>首选队友</span><span class="val" id="vTgt">WR2</span></label><select id="sTgt"></select></div>
+        <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="chkDual"> 首选被盯住时，自动传给备选队友(<span id="lblSec">RB</span>)</label>
+        <div class="ctl"><label><span>当前出手/交递时机</span><span class="val" id="vTT">1.80s</span></label><input type="range" id="rTT" min="0.4" max="4.0" step="0.05" value="1.8"></div>
+        <div class="ctl"><label><span>我的出手球速</span><span class="val" id="vQbS">21.6 m/s</span></label><input type="range" id="rQbS" min="13.5" max="26.0" step="0.1" value="21.6"></div>
+        <div class="ctl"><label><span>弧线最高高度</span><span class="val" id="vAp">2.8m</span></label><input type="range" id="rAp" min="2.0" max="9.0" step="0.1" value="2.8"></div>
+        <div class="ctl"><label><span>无干扰基础接传成功率</span><span class="val" id="vAcc">78%</span></label><input type="range" id="rAcc" min="35" max="98" step="1" value="78"></div>
+        <div class="tiny" id="ballHint">—</div>
+      </div>
+
+      <details id="courtSetup" class="sec"><summary>防守和场地尺寸</summary>
+        <div class="ctl"><label><span>防守预判时间</span><span class="val" id="vEye">0.30s</span></label><input type="range" id="rEye" min="0" max="0.6" step="0.05" value="0.30"></div>
+        <div class="ctl"><label><span>传球落点随机偏差(@20码)</span><span class="val" id="vSpr">1.0m</span></label><input type="range" id="rSpr" min="0" max="2.5" step="0.1" value="1.0"></div>
+        <label class="chk"><input type="checkbox" id="cPress" checked> 冲传压迫掉速掉准（冲传手 &lt;3.8m）</label>
+        <label class="chk"><input type="checkbox" id="cGeo" checked> 拔旗几何修正（仅当拔旗率 &lt;100% 时生效）</label>
+        <div class="ctl" style="margin-top:7px"><label><span>开球线（中线在 30 码）</span><span class="val" id="vLos">20码</span></label><input type="range" id="rLos" min="5" max="54" step="1" value="20"></div>
+        <div class="ctl"><label><span>场地宽(足球大禁区宽)</span><span class="val" id="vW">30码</span></label><input type="range" id="rW" min="20" max="44" step="1" value="30"></div>
+        <div class="ctl"><label><span>端区深(足球大禁区深)</span><span class="val" id="vEz">12码</span></label><input type="range" id="rEz" min="8" max="18" step="1" value="12"></div>
+      </details>
+    </div>
+
+    <div class="tc" id="t-ros">
+      <div class="sec">
+        <div class="st"><span>选择球员</span><button class="sm" id="btnRstStat">重置默认体能</button></div>
+        <button class="warn sm" id="btnPresetMatchup" style="width:100%;margin-bottom:6px">一键设：我方慢新(50m 8s) vs 满配强敌(50m 6s / 100%拔旗)</button>
+        <div class="tiny" id="lblOffP">我方 (蓝)</div><div class="pills" id="offP"></div>
+        <div class="tiny" id="lblDefP">对手防守 (红/紫/粉/青/橙)</div><div class="pills" id="defP"></div>
+      </div>
+      <div class="sec">
+        <div class="st"><span id="iName">WR2</span><span class="badge" id="iSide">OFF</span></div>
+        <div id="defBox" style="display:none;margin-bottom:7px">
+          <div class="ctl"><label><span>防守职责(7种模式)</span></label>
+            <select id="sRole">
+              <option value="man">盯人 (Man)</option><option value="zone">区域 (Zone)</option>
+              <option value="match">区域转盯人 (Match)</option><option value="robber">读眼游弋扫荡 (Robber)</option>
+              <option value="contain">锁边防跑 (Contain)</option><option value="blitz">冲传 (Blitz)</option>
+              <option value="custom">手绘防线 (Custom)</option>
+            </select>
+          </div>
+          <div class="ctl" id="bMan"><label><span>盯防对象</span></label><select id="sManT"></select></div>
+          <div class="ctl" id="bLev"><label><span>盯人策略</span></label>
+            <select id="sLev"><option value="neutral">居中</option><option value="press">贴身Press</option><option value="inside">卡内线</option><option value="outside">卡外线</option><option value="deep">防过顶深区</option></select>
+          </div>
+          <div class="ctl" id="bZR" style="display:none"><label><span>防区半径</span><span class="val" id="vZR">8.0码</span></label><input type="range" id="rZR" min="4" max="16" step="0.5" value="8"></div>
+        </div>
+        <div class="ctl"><label><span>最高速度</span><span class="val" id="vSpd">6.9 m/s</span></label><input type="range" id="rSpd" min="4.5" max="9.5" step="0.1" value="6.9"></div>
+        <div class="ctl"><label><span>变向敏捷度</span><span class="val" id="vCod">0.82</span></label><input type="range" id="rCod" min="0.4" max="0.98" step="0.02" value="0.82"></div>
+        <div class="ctl"><label><span>反应延迟</span><span class="val" id="vRea">0.21s</span></label><input type="range" id="rRea" min="0.08" max="0.5" step="0.01" value="0.21"></div>
+        <div class="ctl" id="bFlag"><label><span>基础拔旗成功率</span><span class="val" id="vFlg">70%</span></label><input type="range" id="rFlg" min="20" max="100" step="1" value="70"></div>
+        <div class="g2" style="margin-top:7px">
+          <button class="sm" id="btnSyncTeam">同步属性到同队</button>
+          <button class="sm" onclick="bumpSide('def',0.4)">对面全员+0.4m/s</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const E = window.FlagEngine;
+const learning=new URLSearchParams(location.search).get('course');
+const practice=['preview','scan','compareBook','roi','physics','roster','duel'].includes(learning);
+const temp=new Map();
+const store=practice?{getItem:k=>temp.get(k),setItem:(k,v)=>temp.set(k,v),removeItem:k=>temp.delete(k)}:{
+ getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)
+};
+const textHTML=value=>{const span=document.createElement('span');span.textContent=value;return span.innerHTML;};
+const YM=E.YM,MY=E.MY,G=E.G,KD=E.KD,DT=E.DT,FLEN=E.FLEN,BLITZ=E.BLITZ,DREACH=E.DREACH,H0=E.H0,HC=E.HC,FPULL=E.FPULL,MAXT=12.0;
+const PN=E.PLAY_NAMES;
+const DN={user_custom:'你的定制防线',iron_wall:'7人铁壁',cover3_match:'Cover3转盯',double_blitz:'双冲传',bracket:'双人包夹',cover2:'Cover2',cover1:'Cover1盯人'};
+const C={rosterPreset:'dec6',play:'y_cross',def:'user_custom',w:30,ez:12,los:20,type:'pass',tgt:'C',sec:'RB',secT:1.4,secAp:null,dual:false,tt:1.1,qbS:21.6,ap:2.7,acc:.84,eye:.18,spr:.75,press:true,geo:true,full:false,mode:'drag',sel:'C',slow:false,autoT:true,autoAp:true};
+let rStats={},cPlays=[],cDefs=[],players=[],sim=null,playing=false,raf=0,lastTs=0,accT=0,busy=false;
+
+try{
+  rStats=JSON.parse(store.getItem('f7v31_ros')||'{}');
+  cPlays=JSON.parse(store.getItem('f7v31_ply')||'[]');
+  cDefs=JSON.parse(store.getItem('f7v31_def')||'[]');
+  const sq=store.getItem('f7v31_qb');if(sq)Object.assign(C,JSON.parse(sq));
+}catch(_){}
+
+// ===================== DETERMINISTIC SEEDED PRNG =====================
+let _activeSim=null;
+function rng(){
+  if(_activeSim&&_activeSim.rngState!==null){
+    let t=(_activeSim.rngState+=0x6D2B79F5);
+    t=Math.imul(t^(t>>>15),t|1);
+    t^=t+Math.imul(t^(t>>>7),t|61);
+    return((t^(t>>>14))>>>0)/4294967296;
+  }
+  return Math.random();
+}
+function rG(){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307179586*v);}
+
+const $=id=>document.getElementById(id),cx=x=>Math.max(1,Math.min(C.w-1,x)),cy=y=>Math.max(-C.ez+1,Math.min(FLEN+C.ez-1,y));
+const urlParams=new URLSearchParams((typeof location!=='undefined'&&location.search)||'');
+const from3d=urlParams.get('from3d')==='1';
+const wantLan2d=urlParams.get('lan2d')==='1';
+const isHttp=typeof location!=='undefined'&&(location.protocol==='http:'||location.protocol==='https:');
+let appMode=(isHttp&&wantLan2d)?'lan':'solo';
+
+// ===================== 3D BRIDGE & TACTICAL LAUNCH =====================
+let target3dRoom=(urlParams.get('room')||'FIELD1').trim().toUpperCase().slice(0,12)||'FIELD1';
+let rosEdited=false,rulesEdited=false,from3dMeta=null;
+$('in3dRoom').value=target3dRoom;
+$('in3dRoom').onchange=e=>{target3dRoom=(e.target.value||'FIELD1').trim().toUpperCase().slice(0,12)||'FIELD1';e.target.value=target3dRoom;};
+
+function get3dPlayerPrefs(){
+  let savedName='同学',savedSlot='';
+  try{savedName=store.getItem('flag3d_name')||'同学';savedSlot=store.getItem('flag3d_slot')||'';}catch(_){}
+  const room=(($('in3dRoom').value)||target3dRoom||'FIELD1').trim().toUpperCase().slice(0,12)||'FIELD1';
+  const name=(($('in3dName').value)||savedName||'同学').trim().slice(0,14)||'同学';
+  const slot=($('s3dSlot').value!==undefined&&$('s3dSlot').value!==null)?String($('s3dSlot').value):savedSlot;
+  const mode=$('s3dMode').value||'drill';
+  const rosterPreset=$('s3dRoster').value||'dec6';
+  return{room,name,slot,mode,rosterPreset};
+}
+
+function hasCustomStats(p){
+  const b=baseStats(p.id,p.side);
+  return p.maxSpeed!==b.s||p.cod!==b.c||p.react!==b.r||(p.side==='def'&&p.flag!==b.f);
+}
+function buildStaged3dPayload(){
+  const{room,mode,rosterPreset}=get3dPlayerPrefs();
+  const pLbl=PN[C.play]||(cPlays.find(x=>x.key===C.play)?.name||C.play);
+  const dLbl=DN[C.def]||(cDefs.find(x=>x.key===C.def)?.name||C.def);
+  const offs=players.filter(p=>p.side==='off').map(o=>{
+    const item={id:o.id,x:+o.x.toFixed(2),y:+o.y.toFixed(2),rt:o.route.map(q=>[+q.x.toFixed(2),+q.y.toFixed(2)])};
+    if(rosEdited||hasCustomStats(o)){item.s=+o.maxSpeed.toFixed(2);item.c=+o.cod.toFixed(2);item.r=+o.react.toFixed(2);}
+    return item;
+  });
+  const defs=players.filter(p=>p.side==='def').map(d=>{
+    const item={id:d.id,x:+d.x.toFixed(2),y:+d.y.toFixed(2),role:d.role,mt:d.mt,lev:d.lev,zx:+d.zx.toFixed(2),zy:+d.zy.toFixed(2),zr:+d.zr.toFixed(2),rt:d.route.map(q=>[+q.x.toFixed(2),+q.y.toFixed(2)])};
+    if(rosEdited||hasCustomStats(d)){item.s=+d.maxSpeed.toFixed(2);item.c=+d.cod.toFixed(2);item.r=+d.react.toFixed(2);item.f=+d.flag.toFixed(2);}
+    return item;
+  });
+  const payload={
+    room,
+    mode,
+    rosterPreset,
+    los:C.los,
+    w:C.w,
+    ez:C.ez,
+    offPlan:{
+      name:pLbl,play:C.play,baseLos:C.los,baseW:C.w,
+      type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,
+      dual:C.type==='pass'&&C.dual,sec:C.sec,secT:C.secT,secAp:C.secAp,
+      players:offs
+    },
+    defPlan:{
+      name:dLbl,def:C.def,baseLos:C.los,baseW:C.w,
+      players:defs
+    }
+  };
+  const preset=E.ROSTER_PRESETS[rosterPreset];
+  if(rulesEdited||!C.press||!C.geo||['qbS','acc','spr','eye'].some(k=>C[k]!==preset[k])){
+    payload.rules={qbS:C.qbS,acc:C.acc,spr:C.spr,eye:C.eye,press:C.press,geo:C.geo};
+  }else payload.rules=null;
+  return payload;
+}
+
+async function enter3DWithCurrentPlay(){
+  if(practice){buildStaged3dPayload();return;}
+  if(appMode==='lan'&&isFogActive()){
+    alert('当前处于联机盲选隐藏阶段，请先切到「📐 2D 战术布阵」模式再带双边战术进入 3D 模拟器。');
+    return;
+  }
+  stopSim();
+  const prefs=get3dPlayerPrefs();
+  try{
+    store.setItem('flag3d_name',prefs.name);
+    if(prefs.slot)store.setItem('flag3d_slot',prefs.slot);
+  }catch(_){}
+  const payload=buildStaged3dPayload();
+  try{store.setItem('flag3d_staged_plan',JSON.stringify(payload));}catch(_){}
+  if(isHttp){
+    try{
+      const resp=await fetch('/api/3d/stage',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
+      if(!resp.ok){
+        const err=await resp.json().catch(()=>({}));
+        alert(err.error||'同步战术到 3D 房间失败');
+        return;
+      }
+    }catch(e){
+      alert('无法连接 3D 服务器：'+e.message);
+      return;
+    }
+  }
+  const slotQ=prefs.slot?`&slot=${encodeURIComponent(prefs.slot)}`:'';
+  location.href=`/3d?room=${encodeURIComponent(payload.room)}&name=${encodeURIComponent(prefs.name)}${slotQ}&from2d=1`;
+}
+
+function join3DWithoutStaging(){
+  if(practice)return;
+  const prefs=get3dPlayerPrefs();
+  try{
+    store.setItem('flag3d_name',prefs.name);
+    if(prefs.slot)store.setItem('flag3d_slot',prefs.slot);
+  }catch(_){}
+  const slotQ=prefs.slot?`&slot=${encodeURIComponent(prefs.slot)}`:'';
+  location.href=`/3d?room=${encodeURIComponent(prefs.room)}&name=${encodeURIComponent(prefs.name)}${slotQ}`;
+}
+
+function hydrateFrom3dRoom(d){
+  if(!d||!d.offLayout||!d.defLayout)return;
+  stopSim();
+  C.w=d.w||30;C.ez=d.ez||12;C.los=d.los??20;
+  if(d.play)C.play=d.play;
+  if(d.def)C.def=d.def;
+  if(d.mode&&$('s3dMode'))$('s3dMode').value=d.mode;
+    const preset=applyPreset(d.rosterPreset||'dec6');
+  C.dual=!!d.customOff?.dual;
+  C.sec=d.customOff?.sec||'RB';
+  C.secT=d.customOff?.secT??(d.offLayout.tt+.32);
+  C.secAp=d.customOff?.secAp??null;
+  C.press=true;C.geo=true;
+  if(d.customRules){
+    if(typeof d.customRules.qbS==='number')C.qbS=d.customRules.qbS;
+    if(typeof d.customRules.acc==='number')C.acc=d.customRules.acc;
+    if(typeof d.customRules.spr==='number')C.spr=d.customRules.spr;
+    if(typeof d.customRules.eye==='number')C.eye=d.customRules.eye;
+    if(typeof d.customRules.press==='boolean')C.press=d.customRules.press;
+    if(typeof d.customRules.geo==='boolean')C.geo=d.customRules.geo;
+    rulesEdited=true;
+  }
+  const hasExplicitStats=d.offLayout.offs.some(o=>typeof o.s==='number')||d.defLayout.some(df=>typeof df.s==='number');
+  rosEdited=hasExplicitStats;
+  const offP=d.offLayout.offs.map(o=>({
+    id:o.id,side:'off',x:cx(o.x),y:cy(o.y),
+    maxSpeed:typeof o.s==='number'?o.s:(o.id==='QB'?6.2:preset.off.s),
+    accel:6.5,cod:typeof o.c==='number'?o.c:(o.id==='QB'?.78:preset.off.c),
+    react:typeof o.r==='number'?o.r:(o.id==='QB'?.18:preset.off.r),flag:.65,
+    route:(o.rt||[]).map(pt=>({x:cx(pt.x),y:cy(pt.y)})),
+    role:'man',mt:'WR1',lev:'neutral',zx:cx(o.x),zy:cy(o.y),zr:8
+  }));
+  const defP=d.defLayout.map(df=>({
+    id:df.id,side:'def',x:cx(df.x),y:cy(df.y),
+    maxSpeed:typeof df.s==='number'?df.s:preset.def.s,
+    accel:6.5,cod:typeof df.c==='number'?df.c:preset.def.c,
+    react:typeof df.r==='number'?df.r:preset.def.r,
+    flag:typeof df.f==='number'?df.f:preset.def.f,
+    route:(df.rt||[]).map(pt=>({x:cx(pt.x),y:cy(pt.y)})),
+    role:df.role||'man',mt:df.mt||'WR1',lev:df.lev||'neutral',
+    zx:cx(df.zx??df.x),zy:cy(df.zy??df.y),zr:df.zr??8
+  }));
+  const slot=$('s3dSlot'),picked=urlParams.get('slot')||slot.value;
+  slot.replaceChildren(new Option('自动选位',''),...offP.map(p=>new Option(p.id,p.id)),...defP.map(p=>new Option(p.id,p.id)),new Option('教练观战','SPEC'));
+  if([...slot.options].some(o=>o.value===picked))slot.value=picked;
+  C.type=d.offLayout.type||'pass';C.tgt=d.offLayout.tgt||'WR2';
+  C.tt=d.offLayout.tt||1.2;C.ap=d.offLayout.ap||2.6;
+  players=[...offP,...defP];
+  rStats={};
+  from3dMeta=d;
+  if($('bridge3dBar').style)$('bridge3dBar').style.display='flex';
+  const sit=d.mode==='drill'?`演练 @ ${d.los}码`:`第${d.down}档 ${d.gotMid?'冲达阵':'过30码'} @ ${d.los}码 · 比分 ${d.score?.off||0}:${d.score?.def||0}`;
+  const onlineTxt=d.clientCount?` · 🟢 ${d.clientCount} 人已在 3D 房间`:'';
+  $('bridge3dText').textContent=`📐 3D 房间 ${d.room} (${sit}${onlineTxt}) · 已载入当前布阵`;
+  syncUI();render();
+}
+
+
+$('btnEnter3DBar').onclick=enter3DWithCurrentPlay;
+$('btnJoin3DOnly').onclick=join3DWithoutStaging;
+
+// ===================== LAN MULTIPLAYER STATE =====================
+const lan={ws:null,connected:false,seat:null,state:null,activeSnapId:null,replaying:false,myLocked:false,clockTimer:0,autoLockedSnap:-1};
+
+const cv=document.getElementById('fieldCanvas'),ctx=cv.getContext('2d');
+let V={minY:9,maxY:72,pp:12,ox:28,oy:18,cw:540,ch:680},drag=null;
+
+const sprint30=v=>{const d=30*YM,ta=v/6.5,da=.5*6.5*ta*ta;return da>=d?Math.sqrt(2*d/6.5):ta+(d-da)/v;};
+function maxRngYd(v){return E.maxThrowRangeM(v)*MY;}
+function solveBall(x0,y0,tx,ty,vMax,ap){return E.solveBall(x0,y0,tx,ty,vMax,ap);}
+
+function saveStats(){
+  if(appMode==='lan')return;
+  for(const p of players)rStats[p.id]={s:p.maxSpeed,c:p.cod,r:p.react,f:p.flag};
+  try{store.setItem('f7v31_ros',JSON.stringify(rStats));store.setItem('f7v31_qb',JSON.stringify({rosterPreset:C.rosterPreset,qbS:C.qbS,acc:C.acc,eye:C.eye,spr:C.spr,w:C.w,ez:C.ez,ap:C.ap}));}catch(_){}
+}
+function baseStats(id,side){
+  const preset=E.ROSTER_PRESETS[C.rosterPreset]||E.ROSTER_PRESETS.dec6;
+  return id==='QB'?{s:6.2,c:.78,r:.18,f:.65}:preset[side];
+}
+function applyPreset(id){
+  const preset=E.ROSTER_PRESETS[id]||E.ROSTER_PRESETS.dec6;
+  C.rosterPreset=id;
+  $('s3dRoster').value=id;
+  for(const key of ['qbS','acc','eye','spr'])C[key]=preset[key];
+  rulesEdited=false;rosEdited=false;
+  return preset;
+}
+$('s3dRoster').onchange=e=>{
+  stopSim();applyPreset(e.target.value);rStats={};
+  for(const p of players){
+    const b=baseStats(p.id,p.side);
+    p.maxSpeed=b.s;p.cod=b.c;p.react=b.r;p.flag=b.f??.65;
+  }
+  saveStats();syncUI();render();
+};
+function mkP(id,side,x,y,o={}){
+  const s=appMode==='solo'?rStats[id]:null,b=baseStats(id,side),d=[b.s,b.c,b.r,b.f??.65];
+  return{id,side,x:cx(x),y:cy(y),maxSpeed:s?s.s:(o.s??d[0]),accel:6.5,cod:s?s.c:(o.c??d[1]),react:s?s.r:(o.r??d[2]),flag:s?s.f:(o.f??d[3]),
+    route:(o.rt||[]).map(pt=>({x:cx(pt[0]),y:cy(pt[1])})),role:o.role||'man',mt:o.mt||'WR1',lev:o.lev||'neutral',zx:cx(o.zx??x),zy:cy(o.zy??(y+4)),zr:o.zr??8};
+}
+
+function getOffData(k,W,L){
+  if(Object.hasOwn(PN,k)){
+    const d=E.getOffData(k,W,L,C.ez);
+    return {...d,offs:d.offs.map(o=>mkP(o.id,'off',o.x,o.y,{rt:o.rt.map(q=>[q.x,q.y])}))};
+  }
+  const cp=cPlays.find(x=>x.key===k);if(!cp)return null;
+  const dL=L-cp.baseLos;
+  return{type:cp.type,tgt:cp.tgt,tt:cp.tt,ap:cp.ap,offs:cp.offs.map(o=>mkP(o.id,'off',o.x,o.y+dL,{rt:o.rt.map(pt=>[pt[0],pt[1]+dL])}))};
+}
+
+function getDefData(k,W,L,offs){
+  if(Object.hasOwn(DN,k)){
+    return E.getDefData(k,W,L,C.ez,C.tgt,offs).map(d=>mkP(d.id,'def',d.x,d.y,{...d,rt:d.rt.map(q=>[q.x,q.y])}));
+  }
+  const cd=cDefs.find(x=>x.key===k);if(!cd)return getDefData('iron_wall',W,L,offs);
+  const dL=L-cd.baseLos,rW=W/cd.baseW;
+  return cd.defs.map(d=>mkP(d.id,'def',d.x*rW,d.y+dL,{role:d.role,mt:d.mt,lev:d.lev,zx:d.zx*rW,zy:d.zy+dL,zr:d.zr,rt:(d.rt||[]).map(pt=>[pt[0]*rW,pt[1]+dL])}));
+}
+
+function applySharedRulesToSide(side){
+  if(appMode!=='lan'||!lan.state||!lan.state.rules)return;
+  const r=lan.state.rules;
+  for(const p of players){
+    if(p.side!==side)continue;
+    if(side==='off'){
+      p.maxSpeed=(p.id==='QB'?6.2:r.offStats.s);
+      p.cod=r.offStats.c;p.react=r.offStats.r;
+    }else{
+      p.maxSpeed=r.defStats.s;p.cod=r.defStats.c;p.react=r.defStats.r;p.flag=r.defStats.f;
+    }
+  }
+}
+
+function loadOff(k){
+  if(appMode==='lan'&&lan.myLocked)return;
+  stopSim();saveStats();
+  const d=getOffData(k,C.w,C.los);if(!d)return;
+  const defs=players.filter(p=>p.side==='def');
+  C.play=k;C.type=d.type;C.tgt=d.tgt;C.tt=d.tt;C.ap=d.ap;C.dual=false;C.secAp=null;
+  players=[...d.offs,...(defs.length?defs:getDefData(C.def,C.w,C.los,d.offs))];
+  applySharedRulesToSide('off');
+  if(appMode==='lan')C.sel=C.tgt;
+  syncUI();render();
+}
+function loadDef(k){
+  if(appMode==='lan'&&lan.myLocked)return;
+  stopSim();saveStats();C.def=k;
+  const offs=players.filter(p=>p.side==='off');
+  players=[...offs,...getDefData(k,C.w,C.los,offs)];
+  applySharedRulesToSide('def');
+  if(appMode==='lan'){const d0=players.find(p=>p.side==='def');if(d0)C.sel=d0.id;}
+  syncUI();render();
+}
+window.loadOff=loadOff;window.loadDef=loadDef;
+window.setType=t=>{stopSim();C.type=t;if(t==='run'){C.tgt='RB';C.tt=Math.min(C.tt,.8);C.dual=false;}syncUI();render();};
+window.bumpSide=(side,dv)=>{stopSim();for(const p of players)if(p.side===side)p.maxSpeed=Math.max(4.5,Math.min(9.5,+(p.maxSpeed+dv).toFixed(1)));saveStats();syncUI();render();};
+
+// ===================== UNIFIED FLAGENGINE ADAPTERS & ANALYZER =====================
+const {predPos,mkSim,stepSim} = makeAnalysis(E,C,()=>players);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+
+function heatColor(st){
+  if(st.sackR>=0.45)return'rgba(127,29,29,0.85);color:#fecaca';
+  if(st.intR>=0.18)return'rgba(153,27,27,0.75);color:#fca5a5';
+  if(st.compR>=0.72&&st.riskR<=0.10&&st.avgY>=4.5)return'rgba(21,128,61,0.82);color:#dcfce7';
+  if(st.compR>=0.55&&st.riskR<=0.16)return'rgba(14,116,144,0.75);color:#cffafe';
+  if(st.compR>=0.38)return'rgba(161,98,7,0.68);color:#fef08a';
+  return'rgba(51,65,85,0.65);color:#94a3b8';
+}
+
+let activeScan=null;
+function scanSignature(){
+  const {sel,mode,slow,full,...config}=C;
+  return JSON.stringify({config,players,appMode});
+}
+async function runAnalysis(kind,params,section,buttonId,statusId){
+  if(activeScan){activeScan.cancel();return;}
+  if(appMode==='lan'||busy)return;
+  busy=true;stopSim();
+  const status=$(statusId),run=$(buttonId);
+  const original=run.textContent;
+  const pw=$('p'+section),pb=$('b'+section);
+  const buttons=['btnScanAll','btnFindPB','btnOffROI','btnDefROI'].map($);
+  for(const button of buttons)button.disabled=button!==run;
+  $('chkMultiD').disabled=true;
+  const method=kind==='scan'?' · 每个可用方案验证 '+params+' 次':kind==='training'?' · 每组 350 次':' · 每个候选验证 140 次';
+  const signature=scanSignature();
+  const job=activeScan={cancelled:false,cancel(){this.cancelled=true;this.finish?.(null);}};
+  function progress(done,total){
+    if(job.cancelled)return;
+    const percent=Math.round(done/total*100);
+    status.textContent='完成 '+done+' / '+total+' 组'+method;
+    pb.style.width=percent+'%';
+    run.textContent='停止扫描 '+percent+'%';
+  }
+  pw.style.display='block';pb.style.width='2%';
+  run.textContent='停止扫描';
+  $('scanSamples').disabled=true;
+  status.textContent='正在计算…'+method;
+  run.scrollIntoView({block:'nearest'});
+  let result;
+  try{
+    const data={config:{...C},players:structuredClone(players),kind,params};
+    if(isHttp && typeof Worker!=='undefined'){
+      job.worker=new Worker('./js/scan-worker.js');
+      result=await new Promise((resolve,reject)=>{
+        job.finish=resolve;
+        job.worker.onmessage=({data:m})=>{
+          if(m.error)reject(new Error(m.error));
+          else if(m.result)resolve(m.result);
+          else progress(m.done,m.total);
+        };
+        job.worker.onerror=e=>reject(new Error(e.message||'计算线程启动失败'));
+        job.worker.postMessage(data);
+      });
+    }else{
+      const local=makeAnalysis(E,data.config,()=>data.players);
+      result=await local[kind](params,async (done,total)=>{
+        progress(done,total);await tick();
+        if(job.cancelled)throw new Error('已停止扫描');
+      });
+    }
+    if(!result||job.cancelled){status.textContent='已停止扫描';return;}
+    if(scanSignature()!==signature){status.textContent='战术或参数已变动，请重新扫描。';return;}
+    status.textContent='已完成'+method;
+    return result;
+  }catch(error){
+    status.textContent=job.cancelled?'已停止扫描':'扫描失败，'+error.message;
+    return;
+  }finally{
+    job.worker?.terminate();
+    activeScan=null;busy=false;
+    pw.style.display='none';
+    run.textContent=original;
+    for(const button of buttons)button.disabled=appMode==='lan';
+    $('chkMultiD').disabled=false;
+
+    $('scanSamples').disabled=false;
+  }
+}
+
+async function scanAllTargets(){
+  const result=await runAnalysis('scan',Number($('scanSamples').value),'Scan','btnScanAll','scanStatus');
+  if(!result)return;
+  const {pocket,rows,passRows,dualRow,dualBeat}=result;
+  const displayList=[...rows];
+  if(dualRow)displayList.push(dualRow);
+  displayList.sort((a,b)=>b.rankScore-a.rankScore);
+
+  const topPass=passRows[0];
+  const rushTxt=pocket.sackRate>0.25&&pocket.sackMed!==null
+    ?`擒杀时间中位数 <b>${pocket.sackMed.toFixed(2)} s</b>，25 分位 ${pocket.sackP25.toFixed(2)} s`
+    :`30 次长持球测试中，擒杀率为 ${Math.round(100*pocket.sackRate)}%`;
+  const bestCallTxt=topPass
+    ?`<br>★ 建议一读: <b>${topPass.id} @ ${topPass.tt.toFixed(2)}s</b> (${topPass.ap.toFixed(1)}m 弧线 · 黄金窗 ${topPass.winStart.toFixed(2)}–${topPass.winEnd.toFixed(2)}s)${dualRow?` → 保底二读 <b>${dualRow.r2.id} @ ${dualRow.secT.toFixed(2)}s</b>`:''}`
+    :'';
+  let html=`<div class="dg dg-o" style="margin-top:0;margin-bottom:6px">${rushTxt}${bestCallTxt}</div>`;
+
+  // Timing Heatmap Matrix ("传给谁 × 何时传")
+  if(C.autoT&&passRows.length&&passRows[0].curve.length){
+    const cols=passRows[0].curve.map(c=>c.t);
+    html+=`<div class="hm-wrap"><div class="tiny" style="margin-bottom:3px;font-weight:700;color:#cbd5e1">⏱️ 何时出手热力图（点任意格子直接预览该秒传球！）</div><table class="hm-tb"><thead><tr><th>目标</th>`;
+    for(const t of cols){
+      const isSackCol=pocket.sackMed!==null&&t>=pocket.sackMed-0.05;
+      html+=`<th class="${isSackCol?'sack-col':''}" title="${isSackCol?'高危冲传区':''}">${t.toFixed(2)}${isSackCol?'⚡':''}</th>`;
+    }
+    html+=`</tr></thead><tbody>`;
+    for(const pr of passRows){
+      html+=`<tr><td class="hm-lbl">${pr.id}</td>`;
+      for(const pt of pr.curve){
+        const isBest=Math.abs(pt.t-pr.tt)<0.09;
+        const pct=Math.round(pt.st.compR*100);
+        const yTxt=pt.st.avgY>=0?'+'+pt.st.avgY.toFixed(0):pt.st.avgY.toFixed(0);
+        html+=`<td><div class="hm-cell ${isBest?'best':''}" style="background:${heatColor(pt.st)}" title="${pr.id} @ ${pt.t.toFixed(2)}s (${pt.ap.toFixed(1)}m): 成率${pct}%, 均码${yTxt}, 断${Math.round(pt.st.intR*100)}%, 擒${Math.round(pt.st.sackR*100)}%" onclick="pickRow('${pr.id}','pass',${pt.t},${pt.ap},true)">${pct}%</div></td>`;
+      }
+      html+=`</tr>`;
+    }
+    html+=`</tbody></table></div>`;
+  }
+
+  const sitHdr=C.los<30?'过中线':'推进7.5+';
+  html+=`<table class="tb"><thead><tr><th>选择</th><th>黄金时窗/弧线</th><th>成率</th><th>接点→均码</th><th>断/擒/拍</th><th>${sitHdr}</th><th>整波TD</th><th>定位</th></tr></thead><tbody>`;
+  displayList.forEach((item,idx)=>{
+    const s=item.st;
+    if(item.isDual){
+      const tag=dualBeat?'<span class="tag td">双读最优</span>':'<span class="tag tm">双读备选</span>';
+      html+=`<tr class="clk ${dualBeat?'dual':''}" onclick="pickDual('${item.r1.id}',${item.r1.tt},${item.r1.ap},'${item.r2.id}',${item.secT},${item.secAp})">
+        <td><b>${item.r1.id}→${item.r2.id}</b></td><td>${item.r1.tt.toFixed(2)}→${item.secT.toFixed(2)}s</td>
+        <td style="color:#4ade80">${(s.compR*100).toFixed(0)}%</td>
+        <td>${s.avgCY.toFixed(1)}→<b style="color:#38bdf8">${s.avgY>=0?'+':''}${s.avgY.toFixed(1)}</b></td>
+        <td style="color:${s.riskR>.12?'#f87171':'#cbd5e1'}">${Math.round(s.intR*100)}/${Math.round(s.sackR*100)}/${Math.round(s.pbuR*100)}</td>
+        <td><b>${((C.los<30?s.midR:s.firstDownR)*100).toFixed(0)}%</b></td><td style="color:#4ade80"><b>${(s.drvTD*100).toFixed(0)}%</b></td>
+        <td>${tag}</td></tr>`;
+    }else if(item.infeasibleRun){
+      html+=`<tr style="opacity:.52"><td><b>${item.lbl}</b></td><td>—</td><td>0%</td><td>—</td><td>—</td><td>0%</td><td>0%</td><td><span class="tag tm">未过交递点</span></td></tr>`;
+    }else{
+      const isTopSingle=(!dualBeat&&idx===0)||(dualBeat&&item.id===dualRow.r1.id&&item.type==='pass');
+      const isSec=dualRow&&item.id===dualRow.r2.id&&item.type==='pass';
+      const badge=isTopSingle?'<span class="tag t1">★首选一读</span>':(isSec?'<span class="tag t2">②保底二读</span>':(s.riskR>.16?'<span class="tag tb2">高危</span>':'<span class="tag tm">备选</span>'));
+      const act=(!C.dual&&C.tgt===item.id&&C.type===item.type)?'act':'';
+      const winTxt=item.winWidth>=0.15?` <span style="color:#94a3b8;font-size:9px">(${item.winStart.toFixed(1)}-${item.winEnd.toFixed(1)})</span>`:'';
+      html+=`<tr class="clk ${act}" onclick="pickRow('${item.id}','${item.type}',${item.tt},${item.ap})">
+        <td><b>${item.lbl}</b></td><td>${item.tt.toFixed(2)}s/${item.ap.toFixed(1)}m${winTxt}</td>
+        <td>${(s.compR*100).toFixed(0)}%</td>
+        <td>${s.avgCY.toFixed(1)}→<b style="color:${s.avgY>=6?'#4ade80':s.avgY<3?'#f87171':'#38bdf8'}">${s.avgY>=0?'+':''}${s.avgY.toFixed(1)}</b></td>
+        <td style="color:${s.riskR>.14?'#f87171':'#cbd5e1'}">${Math.round(s.intR*100)}/${Math.round(s.sackR*100)}/${Math.round(s.pbuR*100)}</td>
+        <td><b>${((C.los<30?s.midR:s.firstDownR)*100).toFixed(0)}%</b></td><td>${(s.drvTD*100).toFixed(0)}%</td><td>${badge}</td></tr>`;
+    }
+  });
+  html+=`</tbody></table><div class="tiny" style="margin-top:4px">💡 <b>点热力图格子</b>立即切换并播放演示；<b>点表格行</b>同步目标、出手秒数与弧线！断/擒/拍 = 被抄截/擒杀/拍球%</div>`;
+  $('scanOut').innerHTML=html+'<div class="tiny">热力图每格初筛 24 次，邻近时刻微调 32 次。整波达阵率由单档样本重抽 800 轮估算。</div>';
+  $('scanStatus').scrollIntoView({block:'nearest'});
+}
+
+window.pickRow=(id,type,tt,ap,autoPlay=false)=>{stopSim();C.dual=false;C.secAp=null;C.type=type;C.tgt=id;C.tt=tt;C.ap=ap;syncUI();render();if(autoPlay){startPlay();if(innerWidth<=960)cv.scrollIntoView({block:'center'});}};
+window.pickDual=(id1,t1,ap1,id2,t2,ap2=null)=>{stopSim();C.dual=true;C.type='pass';C.tgt=id1;C.tt=t1;C.ap=ap1;C.sec=id2;C.secT=t2;C.secAp=ap2;syncUI();render();};
+
+async function findBestPlaybook(){
+  if(activeScan){activeScan.cancel();return;}
+  const current=players.filter(p=>p.side==='def');
+  const book=[];
+  for(const pk of [...Object.keys(PN),...cPlays.map(x=>x.key)]){
+    const pName=PN[pk]||cPlays.find(x=>x.key===pk)?.name||pk;
+    const offD=getOffData(pk,C.w,C.los);
+    if(!offD)continue;
+    const defenses=[structuredClone(current)];
+    if($('chkMultiD').checked)for(const key of ['iron_wall','cover3_match','double_blitz','cover1']){
+      defenses.push(getDefData(key,C.w,C.los,offD.offs));
+    }
+    book.push({pk,pName,offD,defenses});
+  }
+  const results=await runAnalysis('playbook',book,'PB','btnFindPB','bookStatus');
+  if(!results)return;
+  results.sort((a,b)=>b.score-a.score);
+  const sitLbl=C.los<30?'过中线':'推进7.5+';
+  $('pbOut').innerHTML=results.map((r,i)=>`
+    <div class="card">
+      <div>
+        <div class="title">${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':'• '}${textHTML(r.pName)}</div>
+        <div class="meta">首选:<b>${r.bestInfo}</b> | ${sitLbl}:<b style="color:#38bdf8">${(r.midR*100).toFixed(0)}%</b> | 整波TD:<b style="color:#4ade80">${(r.drvTD*100).toFixed(0)}%</b> | 均码:${r.avgY>=0?'+':''}${r.avgY.toFixed(1)} | 险:${(r.riskR*100).toFixed(0)}%</div>
+      </div>
+      <button class="sm primary" data-load="${i}">应用方案</button>
+    </div>
+  `).join('');
+  for(const button of $('pbOut').querySelectorAll('[data-load]')){
+    button.onclick=()=>{
+      const {pk,recommendation:q}=results[+button.dataset.load];
+      loadOff(pk);window.pickRow(q.id,q.type,q.tt,q.ap,true);
+      if(innerWidth<=960)cv.scrollIntoView({block:'center'});
+    };
+  }
+}
+
+async function runTrainingROI(mode){
+  const result=await runAnalysis('training',mode,'ROI',mode==='off'?'btnOffROI':'btnDefROI','trainingStatus');
+  if(!result)return;
+  const {base,bT,bAp,out}=result;
+  const metric=C.los<30?'过中线':'推进至少 7.5 码';
+  out.sort((a,b)=>b.impact-a.impact);
+  const maxImp=Math.max(5,...out.map(x=>Math.abs(x.impact)));
+  const topTrain=out.find(x=>!x.hard);
+
+  $('roiOut').innerHTML=`
+    <div class="dg dg-o" style="margin-bottom:8px">
+      <b>基线 (${PN[C.play]||C.play} · ${C.tgt}@${bT.toFixed(2)}s/${bAp.toFixed(1)}m vs ${DN[C.def]||'当前防线'})：</b><br>
+      ${metric} ${((C.los<30?base.midR:base.firstDownR)*100).toFixed(0)}% | 整波TD ${(base.drvTD*100).toFixed(0)}% | 均码 +${base.avgY.toFixed(1)} | 险 ${(base.riskR*100).toFixed(1)}%<br>
+      <b>🔥 建议先练</b> <b>${topTrain.name}</b>
+    </div>
+    ${out.map((r,i)=>{
+      const w=Math.max(4,Math.min(100,Math.round(Math.max(0,r.impact)/maxImp*100)));
+      const col=r.hard?'#64748b':(i===0?'#22c55e':i===1?'#38bdf8':'#f59e0b');
+      const verb=mode==='off'?'整波TD':'压低对面TD';
+      return`<div class="roi">
+        <div class="roih"><span>${i+1}. ${r.name}</span><span style="color:${col}">${verb} ${r.dTD>=0?'+':''}${r.dTD.toFixed(1)}%</span></div>
+        <div class="roibg"><div class="roif" style="width:${w}%;background:${col}"></div></div>
+        <div class="tiny" style="margin-top:3px">${metric} <b>${r.dMid>=0?'+':''}${r.dMid.toFixed(1)}%</b> | 失误改善: <b>${r.dRisk>=0?'+':''}${r.dRisk.toFixed(1)}%</b> | 均码: ${r.dY>=0?'+':''}${r.dY.toFixed(1)} 码</div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ===================== LAN FOG-OF-WAR & SNAP SYNC =====================
+function lanRole(){
+  if(appMode!=='lan')return 'solo';
+  if(!lan.state||!lan.seat)return 'spec';
+  if(lan.seat===lan.state.offTeam)return 'off';
+  if(lan.seat===lan.state.defTeam)return 'def';
+  return 'spec';
+}
+function isFogActive(){
+  return appMode==='lan'&&lan.state&&lan.state.phase==='PLANNING'&&!lan.replaying;
+}
+function visibilityMask(){
+  if(!isFogActive())return{off:true,def:true,msg:''};
+  const r=lanRole();
+  if(r==='off')return{off:true,def:false,msg:'🔒 对手防守阵型隐藏中 · 双方锁定后同时揭晓'};
+  if(r==='def')return{off:false,def:true,msg:'🔒 对手进攻路线隐藏中 · 双方锁定后同时揭晓'};
+  return{off:false,def:false,msg:'🔒 双方教练正在秘密布置战术...'};
+}
+
+function serializeOffPlan(){
+  const offs=players.filter(p=>p.side==='off');
+  return{
+    play:C.play,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,dual:C.dual,sec:C.sec,secT:C.secT,
+    players:offs.map(o=>({id:o.id,x:+o.x.toFixed(2),y:+o.y.toFixed(2),rt:o.route.map(q=>[+q.x.toFixed(2),+q.y.toFixed(2)])}))
+  };
+}
+function serializeDefPlan(){
+  const defs=players.filter(p=>p.side==='def');
+  return{
+    def:C.def,
+    players:defs.map(d=>({id:d.id,x:+d.x.toFixed(2),y:+d.y.toFixed(2),role:d.role,mt:d.mt,lev:d.lev,zx:+d.zx.toFixed(2),zy:+d.zy.toFixed(2),zr:+d.zr.toFixed(2),rt:d.route.map(q=>[+q.x.toFixed(2),+q.y.toFixed(2)])}))
+  };
+}
+
+function applySnapToEngine(snap){
+  stopSim();
+  const r=snap.rules;
+  C.rosterPreset=r.rosterPreset||'dec6';
+  C.w=r.w;C.ez=r.ez;C.los=snap.los;C.press=r.press;C.geo=r.geo;
+  C.qbS=r.qbS;C.acc=r.acc;C.spr=r.spr;C.eye=r.eye;
+  const op=snap.offPlan,dp=snap.defPlan;
+  C.play=op.play||'y_cross';C.type=op.type||'pass';C.tgt=op.tgt||'C';C.tt=op.tt;C.ap=op.ap;
+  C.dual=!!op.dual;C.sec=op.sec||'RB';C.secT=op.secT||(op.tt+.35);C.def=dp.def||'user_custom';
+
+  const order=['QB','C','RB','WR1','WR2','WR3','WR4'];
+  const offById={};for(const o of op.players)offById[o.id]=o;
+  const offs=order.map(id=>{
+    const o=offById[id]||op.players[0];
+    return{id:o.id,side:'off',x:cx(o.x),y:cy(o.y),maxSpeed:o.id==='QB'?6.2:r.offStats.s,accel:6.5,cod:r.offStats.c,react:r.offStats.r,flag:.65,
+      route:(o.rt||[]).map(pt=>({x:cx(pt[0]),y:cy(pt[1])})),role:'man',mt:'WR1',lev:'neutral',zx:cx(o.x),zy:cy(o.y),zr:8};
+  });
+  const defs=dp.players.map(d=>({
+    id:d.id,side:'def',x:cx(d.x),y:cy(d.y),maxSpeed:r.defStats.s,accel:6.5,cod:r.defStats.c,react:r.defStats.r,flag:r.defStats.f,
+    route:(d.rt||[]).map(pt=>({x:cx(pt[0]),y:cy(pt[1])})),role:d.role,mt:d.mt||'WR1',lev:d.lev||'neutral',zx:cx(d.zx),zy:cy(d.zy),zr:d.zr||8
+  }));
+  players=[...offs,...defs];
+  sim=mkSim({seed:snap.seed,hl:false,jit:true,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,dual:C.dual,sec:C.sec,secT:C.secT});
+  syncUI();render();
+}
+
+function sendWs(obj){
+  if(lan.ws&&lan.ws.readyState===1)lan.ws.send(JSON.stringify(obj));
+}
+
+function connectLan(){
+  if(practice)return practiceDuel();
+  if(!isHttp){alert('当前以本地文件(file://)打开，无法连接 WebSocket。\n请双击 start_lan.command 或运行 node server.js 后通过 http://localhost:8080 打开！');return;}
+  if(lan.ws){try{lan.ws.close();}catch(_){}}
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const ws=new WebSocket(`${proto}//${location.host}`);
+  lan.ws=ws;
+  ws.onopen=()=>{
+    lan.connected=true;
+    sendWs({type:'JOIN',room:$('inLanRoom').value,name:$('inLanName').value});
+    renderLanUI();
+  };
+  ws.onclose=()=>{lan.connected=false;renderLanUI();};
+  ws.onerror=()=>{lan.connected=false;renderLanUI();};
+  ws.onmessage=ev=>{
+    let msg;try{msg=JSON.parse(ev.data);}catch(_){return;}
+    if(msg.type==='WELCOME'){lan.seat=msg.seat;handleServerState(msg.state);}
+    else if(msg.type==='SEAT_SET'){lan.seat=msg.seat;renderLanUI();render();}
+    else if(msg.type==='LOCK_STATUS'&&lan.state){
+      lan.state.offLocked=msg.offLocked;lan.state.defLocked=msg.defLocked;
+      const r=lanRole();lan.myLocked=(r==='off'&&msg.offLocked)||(r==='def'&&msg.defLocked);
+      renderLanUI();
+    }else if(msg.type==='REVEAL_SNAP'){
+      lan.replaying=false;lan.activeSnapId=msg.snap.snapId;lan.myLocked=false;
+      applySnapToEngine(msg.snap);
+      playing=true;$('btnPlay').textContent='⏸ 暂停';lastTs=performance.now();accT=0;raf=requestAnimationFrame(loop);
+      renderLanUI();
+    }else if(msg.type==='SNAP_RESULT'){
+      renderLanUI();
+    }else if(msg.type==='STATE'){
+      handleServerState(msg);
+    }else if(msg.type==='ERROR'){alert(msg.text);}
+  };
+}
+
+function handleServerState(st){
+  const prevPhase=lan.state?.phase,prevLos=lan.state?.los,prevOff=lan.state?.offTeam;
+  lan.state=st;
+  const r=lanRole();
+  lan.myLocked=(r==='off'&&st.offLocked)||(r==='def'&&st.defLocked);
+
+  if(appMode==='lan'){
+    const rules=st.rules;
+    C.w=rules.w;C.ez=rules.ez;C.press=rules.press;C.geo=rules.geo;
+    C.qbS=rules.qbS;C.acc=rules.acc;C.spr=rules.spr;C.eye=rules.eye;
+    if(st.phase==='PLANNING'&&(prevPhase!=='PLANNING'||prevLos!==st.los||prevOff!==st.offTeam)){
+      lan.replaying=false;lan.activeSnapId=null;C.los=st.los;
+      const offD=getOffData(C.play,C.w,C.los)||getOffData('y_cross',C.w,C.los);
+      const defs=getDefData(C.def,C.w,C.los,offD.offs);
+      players=[...offD.offs,...defs];
+      applySharedRulesToSide('off');applySharedRulesToSide('def');
+      C.type=offD.type;C.tgt=offD.tgt;C.tt=offD.tt;C.ap=offD.ap;C.dual=false;
+      if(r==='def'){const d0=players.find(p=>p.side==='def');if(d0)C.sel=d0.id;}
+      else C.sel=C.tgt;
+      stopSim();
+    }else if(st.phase==='LOBBY'){
+      C.los=st.los;
+      applySharedRulesToSide('off');applySharedRulesToSide('def');
+    }
+  }
+  syncUI();renderLanUI();render();
+}
+
+function lockCurrentPlan(){
+  const r=lanRole();
+  if(r!=='off'&&r!=='def')return;
+  const plan=r==='off'?serializeOffPlan():serializeDefPlan();
+  sendWs({type:'LOCK_PLAN',side:r,plan});
+}
+
+function replayHistorySnap(snapId){
+  if(!lan.state)return;
+  const snap=lan.state.history.find(h=>h.snapId===snapId);
+  if(!snap)return;
+  lan.replaying=true;lan.activeSnapId=null;
+  applySnapToEngine(snap);
+  playing=true;$('btnPlay').textContent='⏸ 暂停';lastTs=performance.now();accT=0;raf=requestAnimationFrame(loop);
+}
+window.replayHistorySnap=replayHistorySnap;
+
+function renderLanUI(){
+  const isLan=appMode==='lan';
+  document.body.classList.toggle('duel',isLan);
+  $('btnModeLan').classList.toggle('active',isLan);
+  $('btnModeSolo').classList.toggle('active',!isLan);
+  $('lanBoard').style.display=isLan?'flex':'none';
+
+  // Disable solo Monte Carlo & secret play in LAN planning
+  const fog=isFogActive();
+  ['btnScanAll','btnFindPB','btnOffROI','btnDefROI'].forEach(id=>$(id).disabled=isLan);
+  $('btnPlay').disabled=isLan&&(!lan.state||lan.state.phase==='PLANNING'||lan.state.phase==='LOBBY'||lan.state.phase==='XP_CHOICE');
+
+  if(!isLan)return;
+  const st=lan.state;
+  $('bdConn').textContent=lan.connected?'🟢 已连接':'🔴 未连接';
+  $('bdConn').style.color=lan.connected?'#4ade80':'#f87171';
+  if(!st){$('bdScore').textContent='0 : 0';$('bdSituation').textContent='等待连接房间';return;}
+
+  $('bdNameA').textContent=st.names.A;$('bdNameB').textContent=st.names.B;
+  $('bdScore').textContent=`${st.score.A} : ${st.score.B}`;
+  const offNm=st.offTeam==='A'?`🔵 ${st.names.A}`:`🔴 ${st.names.B}`;
+  if(st.phase==='LOBBY')$('bdSituation').textContent='大厅准备中';
+  else if(st.mode==='drill')$('bdSituation').textContent=`演练 · ${offNm}攻 @ ${st.los}码`;
+  else if(st.isXP)$('bdSituation').textContent=`${offNm} ${st.xpPts}分附加分 @ ${st.los}码`;
+  else{
+    const tgtTxt=st.gotMid?`冲达阵(剩${60-st.los}码)`:`过中线(剩${Math.max(0,30-st.los)}码)`;
+    $('bdSituation').textContent=`${offNm} · 第${st.down}档 ${tgtTxt} @ ${st.los}码`;
+  }
+
+  $('lanSeatBadge').textContent=lan.seat==='A'?'🔵 蓝队 A':(lan.seat==='B'?'🔴 红队 B':'👀 观战');
+  $('btnSeatA').classList.toggle('active',lan.seat==='A');
+  $('btnSeatB').classList.toggle('active',lan.seat==='B');
+  $('btnSeatSpec').classList.toggle('active',lan.seat==='spec');
+  $('btnSeatA').textContent=`🔵 蓝队 A${st.seatsOccupied.A?' (已占)':''}`;
+  $('btnSeatB').textContent=`🔴 红队 B${st.seatsOccupied.B?' (已占)':''}`;
+
+  $('sLanMode').value=st.mode;$('sLanClock').value=String(st.playClock);
+  $('sLanRoster').value=st.rules.rosterPreset||'dec6';
+  $('lanDrillLosBox').style.display=st.mode==='drill'?'block':'none';
+  $('rLanLos').value=st.los;$('vLanLos').textContent=st.los+'码';
+  $('lanPhaseBadge').textContent=st.phase;
+
+  const role=lanRole(),cmd=$('lanCmdBody');
+  if(st.phase==='LOBBY'){
+    cmd.innerHTML=`<div class="dg dg-i">两位教练分别点击上方 <b>「🔵 坐蓝队 A」</b> 和 <b>「🔴 坐红队 B」</b>，选好比赛模式后点 <b>「▶ 开始新比赛」</b>！</div>`;
+  }else if(st.phase==='PLANNING'){
+    if(role==='off'){
+      const oppTxt=st.defLocked?'✅ 防守方已锁定':'⏳ 等待防守方布置...';
+      const offBtns=Object.keys(PN).map(k=>`<button class="sm ${C.play===k?'active':''}" onclick="loadOff('${k}')">${PN[k]}</button>`).join('')
+        +cPlays.map(cp=>`<button class="sm ${C.play===cp.key?'active':''}" onclick="loadOff('${cp.key}')">⭐${textHTML(cp.name)}</button>`).join('');
+      const offs=players.filter(p=>p.side==='off'&&p.id!=='QB');
+      cmd.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="tag t2">🏈 本档你执教【进攻】</span><span class="tiny">${oppTxt}</span>
+        </div>
+        <div class="g3" style="margin-bottom:6px">${offBtns}</div>
+        <div class="g2" style="margin-bottom:6px">
+          <div><div class="tiny">一读目标</div><select id="sLanTgt" ${lan.myLocked?'disabled':''}>${offs.map(o=>`<option value="${o.id}" ${o.id===C.tgt?'selected':''}>${o.id}</option>`).join('')}</select></div>
+          <div><div class="tiny">出手时机: <b id="vLanTT">${C.tt.toFixed(2)}s</b></div><input type="range" id="rLanTT" min="0.4" max="3.5" step="0.05" value="${C.tt}" ${lan.myLocked?'disabled':''}></div>
+        </div>
+        <div class="g2" style="margin-bottom:6px">
+          <div><div class="tiny">弧线高度: <b id="vLanAp">${C.ap.toFixed(1)}m</b></div><input type="range" id="rLanAp" min="2.0" max="6.0" step="0.1" value="${C.ap}" ${lan.myLocked?'disabled':''}></div>
+          <label class="chk" style="margin-top:14px"><input type="checkbox" id="chkLanDual" ${C.dual?'checked':''} ${lan.myLocked?'disabled':''}> 一读受阻转 ${C.sec}</label>
+        </div>
+        ${lan.myLocked
+          ?`<button class="warn" id="btnLanUnlock" style="width:100%">🔓 已锁定，点击取消并修改</button>`
+          :`<button class="success" id="btnLanLock" style="width:100%">🔒 锁定进攻战术（锁定前对手看不见）</button>`}`;
+      if($('sLanTgt'))$('sLanTgt').onchange=e=>{C.tgt=e.target.value;C.sel=C.tgt;syncUI();render();};
+      if($('rLanTT'))$('rLanTT').oninput=e=>{C.tt=+e.target.value;$('vLanTT').textContent=C.tt.toFixed(2)+'s';syncUI();render();};
+      if($('rLanAp'))$('rLanAp').oninput=e=>{C.ap=+e.target.value;$('vLanAp').textContent=C.ap.toFixed(1)+'m';syncUI();render();};
+      if($('chkLanDual'))$('chkLanDual').onchange=e=>{C.dual=e.target.checked;syncUI();render();};
+      if($('btnLanLock'))$('btnLanLock').onclick=lockCurrentPlan;
+      if($('btnLanUnlock'))$('btnLanUnlock').onclick=()=>sendWs({type:'UNLOCK_PLAN',side:'off'});
+    }else if(role==='def'){
+      const oppTxt=st.offLocked?'✅ 进攻方已锁定':'⏳ 等待进攻方布置...';
+      const defBtns=Object.keys(DN).map(k=>`<button class="sm ${C.def===k?'active':''}" onclick="loadDef('${k}')">${DN[k]}</button>`).join('')
+        +cDefs.map(cd=>`<button class="sm ${C.def===cd.key?'active':''}" onclick="loadDef('${cd.key}')">🛡️${textHTML(cd.name)}</button>`).join('');
+      cmd.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="tag tb2">🛡️ 本档你执教【防守】</span><span class="tiny">${oppTxt}</span>
+        </div>
+        <div class="g3" style="margin-bottom:6px">${defBtns}</div>
+        <div class="tiny" style="margin-bottom:7px">💡 可在左侧画布拖动防守球员或 <b>Z防区圆圈</b>，也可点顶部「队员与防线」改盯人/区域/游弋职责。</div>
+        ${lan.myLocked
+          ?`<button class="warn" id="btnLanUnlock" style="width:100%">🔓 已锁定，点击取消并修改</button>`
+          :`<button class="success" id="btnLanLock" style="width:100%">🔒 锁定防守阵型（锁定前对手看不见）</button>`}`;
+      if($('btnLanLock'))$('btnLanLock').onclick=lockCurrentPlan;
+      if($('btnLanUnlock'))$('btnLanUnlock').onclick=()=>sendWs({type:'UNLOCK_PLAN',side:'def'});
+    }else{
+      cmd.innerHTML=`<div class="dg dg-i">观战中 · 进攻:${st.offLocked?'✅已锁':'⏳布置中'} | 防守:${st.defLocked?'✅已锁':'⏳布置中'}</div>`;
+    }
+  }else if(st.phase==='PLAYING'){
+    cmd.innerHTML=`<div class="dg dg-o">🎬 双方均已锁定，正在同步推演本档对抗（双方使用相同随机种子，画面结果完全一致）...</div>`;
+  }else if(st.phase==='XP_CHOICE'){
+    if(role==='off'){
+      cmd.innerHTML=`<div class="dg dg-o" style="margin-bottom:7px">${st.lastResult?.summary||'达阵得分！'}</div>
+        <div class="g2">
+          <button class="primary" onclick="chooseXp(1)">🎯 打 1 分附加分 (5码线)</button>
+          <button class="warn" onclick="chooseXp(2)">🔥 打 2 分附加分 (10码线)</button>
+        </div>`;
+    }else{
+      cmd.innerHTML=`<div class="dg dg-w">${st.lastResult?.summary||'对手达阵！'}<br>⏳ 等待进攻方选择打 1 分或 2 分附加分...</div>`;
+    }
+  }else if(st.phase==='RESULT'){
+    const rA=st.readyNext.A?'✅':'⏳',rB=st.readyNext.B?'✅':'⏳';
+    const lastId=st.history.length?st.history[st.history.length-1].snapId:0;
+    cmd.innerHTML=`
+      <div class="dg dg-o" style="margin-bottom:7px"><b>本档结果：</b>${st.lastResult?.summary||'—'}</div>
+      <div class="g3">
+        <button class="sm" ${lastId?'':'disabled'} onclick="replayHistorySnap(${lastId})">🔁 重看本档</button>
+        <button class="success sm" onclick="sendReadyNext()">⏭️ 准备下一档 (${rA}/${rB})</button>
+        <button class="sm" onclick="sendForceNext()">⚡ 直接下一档</button>
+      </div>`;
+  }
+
+  // History list
+  if(!st.history.length)$('lanHistList').innerHTML='<div class="tiny">暂无已完成回合。</div>';
+  else{
+    $('lanHistList').innerHTML=[...st.history].reverse().map(h=>{
+      const team=h.offTeam==='A'?'🔵':'🔴';
+      const pNm=(PN[h.offPlan?.play]||h.offPlan?.play||'').replace(/^.+?\s/,'');
+      const rTxt=h.result?.summary||h.result?.txt||'';
+      return`<div class="hist-row">
+        <div><b>#${h.snapId}</b> ${team} @${h.los}码 · ${pNm} → <span style="color:#38bdf8">${rTxt}</span></div>
+        <button class="sm" onclick="replayHistorySnap(${h.snapId})">▶ 复盘</button>
+      </div>`;
+    }).join('');
+  }
+}
+
+window.chooseXp=pts=>sendWs({type:'CHOOSE_XP',pts});
+window.sendReadyNext=()=>sendWs({type:'READY_NEXT'});
+window.sendForceNext=()=>sendWs({type:'FORCE_NEXT'});
+
+// Clock countdown + auto-lock on 0s
+setInterval(()=>{
+  if(appMode!=='lan'||!lan.state){$('bdClock').textContent='⏱ —';return;}
+  const st=lan.state;
+  if(st.phase!=='PLANNING'||!st.clockEnd){$('bdClock').textContent='⏱ —';return;}
+  const left=Math.max(0,Math.ceil((st.clockEnd-Date.now())/1000));
+  $('bdClock').textContent=`⏱ ${left}s`;
+  $('bdClock').style.color=left<=8?'#ef4444':'#38bdf8';
+  if(left===0&&!lan.myLocked&&lan.autoLockedSnap!==st.snapId&&(lanRole()==='off'||lanRole()==='def')){
+    lan.autoLockedSnap=st.snapId;
+    lockCurrentPlan();
+  }
+},250);
+
+// ===================== RENDER & CANVAS =====================
+function resize(){
+  const wr=cv.parentElement,mw=wr.clientWidth-6,mh=wr.clientHeight-6;
+  const liveY=sim?sim.b.y*MY:C.los;
+  const furthest=Math.max(C.los+19,liveY+4,...players.flatMap(p=>[p.y+3,...p.route.map(q=>q.y+2)]));
+  const maxY=C.full?FLEN+C.ez:Math.min(FLEN+C.ez,furthest);
+  const minY=C.full?-C.ez:Math.max(-C.ez,Math.min(maxY-30,C.los-9,liveY-4,...players.map(p=>p.y-1)));
+  const vis=Math.max(30,maxY-minY),pp=Math.max(1,Math.min((mw-52)/C.w,(mh-32)/vis));
+  const cw=Math.round(C.w*pp+52),ch=Math.round(vis*pp+32),dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){
+    cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);V={minY,maxY,pp,ox:26,oy:16,cw,ch};
+}
+const y2p=(x,y)=>({x:V.ox+x*V.pp,y:V.oy+(V.maxY-y)*V.pp});
+const p2y=(px,py)=>({x:(px-V.ox)/V.pp,y:V.maxY-(py-V.oy)/V.pp});
+const rCol=r=>({blitz:'#ea580c',robber:'#9333ea',match:'#db2777',contain:'#0d9488',custom:'#e11d48'}[r]||'#dc2626');
+
+function ballPreview(){
+  if(C.type!=='pass')return null;
+  const qb=players.find(p=>p.id==='QB'),tg=players.find(p=>p.id===C.tgt);if(!qb||!tg)return null;
+  const qx=qb.x,qy=Math.min(qb.y,C.los-5);
+  let pd=predPos(tg,C.tt),sol=solveBall(qx,qy,pd.x,pd.y,C.qbS,C.ap);
+  for(let k=0;k<2;k++){pd=predPos(tg,C.tt+sol.T);sol=solveBall(qx,qy,pd.x,pd.y,C.qbS,C.ap);}
+  return{qx,qy,sol};
+}
+
+function drawPoly(p,col,dash){
+  const pts=[{x:p.x,y:p.y},...p.route],sel=p.id===C.sel,tg=p.id===C.tgt;
+  ctx.save();if(dash)ctx.setLineDash([5,4]);if(sim)ctx.globalAlpha=.4;
+  ctx.beginPath();const p0=y2p(pts[0].x,pts[0].y);ctx.moveTo(p0.x,p0.y);
+  for(let i=1;i<pts.length;i++){const pi=y2p(pts[i].x,pts[i].y);ctx.lineTo(pi.x,pi.y);}
+  ctx.strokeStyle=col;ctx.lineWidth=tg?3:(sel?2.4:1.7);ctx.stroke();ctx.setLineDash([]);
+  const a=y2p(pts[pts.length-2].x,pts[pts.length-2].y),b=y2p(pts[pts.length-1].x,pts[pts.length-1].y),ag=Math.atan2(b.y-a.y,b.x-a.x);
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-8*Math.cos(ag-.42),b.y-8*Math.sin(ag-.42));ctx.lineTo(b.x-8*Math.cos(ag+.42),b.y-8*Math.sin(ag+.42));ctx.closePath();ctx.fill();
+  if(!sim)for(let i=1;i<pts.length;i++){
+    const pi=y2p(pts[i].x,pts[i].y);ctx.fillStyle=col;ctx.beginPath();ctx.arc(pi.x,pi.y,sel?3.8:2.6,0,6.283);ctx.fill();
+    if(i<pts.length-1&&(sel||tg)){
+      const v1x=pts[i].x-pts[i-1].x,v1y=pts[i].y-pts[i-1].y,v2x=pts[i+1].x-pts[i].x,v2y=pts[i+1].y-pts[i].y,d1=Math.hypot(v1x,v1y),d2=Math.hypot(v2x,v2y);
+      if(d1>.2&&d2>.2){const dg=Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/(d1*d2))))*57.3);if(dg>=15){ctx.fillStyle='rgba(7,11,20,.85)';ctx.fillRect(pi.x+4,pi.y-11,27,12);ctx.fillStyle='#fde047';ctx.font='bold 9px monospace';ctx.fillText(dg+'°',pi.x+6,pi.y-2);}}
+    }
+  }
+  ctx.restore();
+}
+
+function render(){
+  if(!drag)resize();ctx.textBaseline='alphabetic';ctx.clearRect(0,0,V.cw,V.ch);ctx.fillStyle='#0b3548';ctx.fillRect(0,0,V.cw,V.ch);
+  const fL=y2p(0,V.maxY).x,fR=y2p(C.w,V.maxY).x,fW=fR-fL;
+  for(let y=-C.ez;y<FLEN+C.ez;y+=5){
+    const yt=Math.min(V.maxY,y+5),yb=Math.max(V.minY,y);if(yt<=yb)continue;
+    const pt=y2p(0,yt),pb=y2p(0,yb);
+    ctx.fillStyle=(y<0||y>=FLEN)?(y>=FLEN?'#14532d':'#1e3a5f'):((Math.floor(y/5)%2===0)?'#15803d':'#166534');
+    ctx.fillRect(fL,pt.y,fW,pb.y-pt.y);
+  }
+  const ezt=y2p(0,FLEN+C.ez),ezb=y2p(0,FLEN);
+  if(ezb.y>V.oy){ctx.fillStyle='rgba(255,255,255,.17)';ctx.font=`bold ${Math.max(10,V.pp)}px sans-serif`;ctx.textAlign='center';ctx.fillText('端区（足球大禁区）',fL+fW/2,(Math.max(V.oy,ezt.y)+ezb.y)/2+4);}
+  for(let y=0;y<=FLEN;y+=5){
+    if(y<V.minY||y>V.maxY)continue;const p=y2p(0,y);
+    ctx.beginPath();ctx.moveTo(fL,p.y);ctx.lineTo(fR,p.y);
+    ctx.strokeStyle=(y===0||y===FLEN)?'#fff':(y===30?'rgba(255,255,255,.85)':'rgba(255,255,255,.25)');
+    ctx.lineWidth=(y===0||y===FLEN)?2.4:(y===30?2:1);ctx.stroke();
+    ctx.fillStyle=y===30?'#fef08a':'rgba(255,255,255,.55)';ctx.font='bold 9.5px monospace';ctx.textAlign='right';ctx.fillText(y===30?'中30':''+y,fL-4,p.y+3);
+  }
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.strokeRect(fL,y2p(0,Math.min(V.maxY,FLEN+C.ez)).y,fW,y2p(0,Math.max(V.minY,-C.ez)).y-y2p(0,Math.min(V.maxY,FLEN+C.ez)).y);
+  const pl=y2p(0,C.los);ctx.beginPath();ctx.moveTo(fL,pl.y);ctx.lineTo(fR,pl.y);ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.stroke();
+  const by=C.los+BLITZ;if(by<=FLEN&&by<=V.maxY){const pb=y2p(0,by);ctx.save();ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(fL,pb.y);ctx.lineTo(fR,pb.y);ctx.strokeStyle='rgba(249,115,22,.75)';ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
+
+  const vis=visibilityMask();
+
+  if(vis.def && zonesVisible())for(const p of players){
+    if(p.side!=='def')continue;
+    if(['zone','match','robber','contain'].includes(p.role)){
+      const zc=y2p(p.zx,p.zy),zr=p.zr*V.pp,col=rCol(p.role);
+      ctx.save();ctx.fillStyle=p.id===C.sel?'rgba(250,204,21,.15)':'rgba(239,68,68,.08)';ctx.strokeStyle=p.id===C.sel?'#facc15':col;
+      ctx.globalAlpha=sim?.3:.78;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(zc.x,zc.y,zr,0,6.283);ctx.fill();ctx.stroke();
+      if(!sim){ctx.setLineDash([]);ctx.fillStyle=col;ctx.beginPath();ctx.arc(zc.x,zc.y,6.5,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 8.5px sans-serif';ctx.textAlign='center';ctx.fillText('Z',zc.x,zc.y+3);}
+      ctx.restore();
+    }else if(p.role==='man'&&!sim&&vis.off){
+      const t=players.find(o=>o.id===p.mt);if(t){const a=y2p(p.x,p.y),b=y2p(t.x,t.y);ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle=p.id===C.sel?'#facc15':'rgba(248,113,113,.3)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();}
+    }else if(p.role==='custom'&&p.route.length)drawPoly(p,'#fb7185',true);
+  }
+  if(vis.off)for(const p of players)if(p.side==='off'&&p.route.length)drawPoly(p,p.id===C.tgt?'#facc15':(C.dual&&p.id===C.sec?'#38bdf8':(p.id===C.sel?'#7dd3fc':'rgba(147,197,253,.62)')),false);
+
+  if(!sim&&C.type==='pass'&&vis.off){
+    const pv=ballPreview();if(pv){
+      const a=y2p(pv.qx,pv.qy),b=y2p(pv.sol.ax,pv.sol.ay);
+      ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=pv.sol.ok?'rgba(250,204,21,.7)':'rgba(249,115,22,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+      if(C.spr>.05){const rp=C.spr*Math.max(.35,pv.sol.dM/(20*YM))*MY*V.pp;ctx.fillStyle='rgba(250,204,21,.12)';ctx.strokeStyle='rgba(250,204,21,.45)';ctx.beginPath();ctx.arc(b.x,b.y,rp,0,6.283);ctx.fill();ctx.stroke();}
+      ctx.strokeStyle='#facc15';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(b.x,b.y,5.5,0,6.283);ctx.stroke();ctx.restore();
+    }
+  }
+
+  const list=sim?sim.ents:players;
+  for(const p of list){
+    const io=sim?p.io:p.side==='off';
+    if((io&&!vis.off)||(!io&&!vis.def))continue;
+    const pos=y2p(sim?p.x*MY:p.x,sim?p.y*MY:p.y);
+    const isT=p.id===C.tgt,is2=C.dual&&p.id===C.sec,isC=sim&&sim.b.st===0&&sim.b.car===p.i;
+    if(sim&&(p.i===sim.tgI)&&sim.b.st!==2){
+      let md=99;for(const d of sim.ents)if(!d.io)md=Math.min(md,Math.hypot(d.x-p.x,d.y-p.y));
+      ctx.beginPath();ctx.arc(pos.x,pos.y,16,0,6.283);ctx.strokeStyle=md>=2.2?'#22c55e':(md>=1.3?'#facc15':'#ef4444');ctx.lineWidth=2.3;ctx.stroke();
+    }
+    const r=Math.max(9.5,Math.min(12.5,V.pp*.9));
+    ctx.beginPath();ctx.arc(pos.x,pos.y,r,0,6.283);ctx.fillStyle=io?'#1162ea':'#e64444';ctx.fill();
+    ctx.lineWidth=(isC||isT||is2||(!sim&&p.id===C.sel))?2.6:1.4;
+    ctx.strokeStyle=isC?'#facc15':(isT?'#fde047':(is2?'#38bdf8':(!sim&&p.id===C.sel?'#7dd3fc':'#fff')));ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 8.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.id,pos.x,pos.y+.5);
+    if(!sim&&!io&&p.role==='man'){
+      ctx.fillStyle='#fde047';ctx.font='bold 8px sans-serif';ctx.fillText('→'+p.mt,pos.x,pos.y-r-5);
+    }
+  }
+
+  if(vis.msg){
+    ctx.save();ctx.fillStyle='rgba(7,11,20,.82)';ctx.fillRect(fL+12,V.oy+8,fW-24,24);
+    ctx.strokeStyle='rgba(56,189,248,.6)';ctx.strokeRect(fL+12,V.oy+8,fW-24,24);
+    ctx.fillStyle='#bae6fd';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(vis.msg,fL+fW/2,V.oy+23);ctx.restore();
+  }
+
+  if(sim&&sim.b.st!==2){
+    const bp=y2p(sim.b.x*MY,sim.b.y*MY),z=sim.b.z,sc=1+Math.min(1.5,z*.16),ly=z*3.4;
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(bp.x+z*2,bp.y+z*2.5+4,5.5,3,0,0,6.283);ctx.fill();
+    ctx.save();ctx.translate(bp.x,bp.y-ly);ctx.fillStyle='#92400e';ctx.strokeStyle='#fde68a';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.ellipse(0,0,6*sc,3.8*sc,-.35,0,6.283);ctx.fill();ctx.stroke();ctx.restore();
+    if(sim.b.st===1){ctx.fillStyle=z>DREACH?'#4ade80':'#fb923c';ctx.font='bold 9.5px monospace';ctx.textAlign='center';ctx.fillText('H:'+z.toFixed(1)+'m',bp.x,bp.y-ly-11);}
+  }
+  if(sim)for(const ev of sim.evs){
+    const ep=y2p(ev.x*MY,ev.y*MY);ctx.font='bold 10.5px sans-serif';const w=ctx.measureText(ev.t).width;
+    ctx.fillStyle='rgba(7,11,20,.88)';ctx.fillRect(ep.x-w/2-4,ep.y-25,w+8,16);ctx.fillStyle=ev.c;ctx.textAlign='center';ctx.fillText(ev.t,ep.x,ep.y-14);
+  }
+  hud();
+}
+
+function hud(){
+  $('hudTarget').textContent=C.dual?`${C.tgt}→${C.sec}(双读)`:`${C.tgt}(${C.type==='run'?'跑':'传'} ${C.tt.toFixed(2)}s)`;
+  if(!sim){$('hudTime').textContent='0.00s';$('hudAlt').textContent='—';$('hudSep').textContent='—';$('hudResult').textContent='待开球';return;}
+  $('hudTime').textContent=sim.t.toFixed(2)+'s';
+  $('hudAlt').textContent=sim.b.st===1?sim.b.z.toFixed(1)+'m':'—';
+  const tg=sim.ents[sim.tgI];let md=99;for(const d of sim.ents)if(!d.io)md=Math.min(md,Math.hypot(d.x-tg.x,d.y-tg.y));
+  $('hudSep').textContent=md.toFixed(1)+'m';$('hudResult').textContent=sim.done?sim.txt:'进行中';
+}
+
+// ===================== PLAYBACK & UI =====================
+function startPlay(){
+  if(appMode==='lan'&&!lan.replaying&&(!lan.state||lan.state.phase!=='PLAYING'))return;
+  if(sim&&sim.done)sim=null;
+  if(!sim){sim=mkSim({hl:false,jit:true,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,dual:C.dual,sec:C.sec,secT:C.secT,secAp:C.secAp});}
+  playing=true;$('btnPlay').textContent='⏸ 暂停';lastTs=performance.now();accT=0;raf=requestAnimationFrame(loop);
+}
+function stopSim(){playing=false;sim=null;$('btnPlay').textContent='▶ 播放演示';cancelAnimationFrame(raf);render();}
+function loop(ts){
+  if(!playing)return;accT+=Math.min(.08,(ts-lastTs)/1000)*(C.slow?.5:1);lastTs=ts;
+  while(accT>=DT&&!sim.done){stepSim(sim);accT-=DT;}
+  render();
+  if(sim.done){
+    playing=false;$('btnPlay').textContent='▶ 再播一局';
+    if(appMode==='lan'&&lan.activeSnapId&&!lan.replaying&&lan.state&&lan.state.phase==='PLAYING'){
+      const sid=lan.activeSnapId;lan.activeSnapId=null;
+      sendWs({type:'SNAP_DONE',snapId:sid,out:sim.out,yds:sim.yds,cYds:sim.cYds,txt:sim.txt});
+    }
+    return;
+  }
+  raf=requestAnimationFrame(loop);
+}
+
+function renderCustomBars(){
+  $('customBar').innerHTML=cPlays.map(cp=>`<button class="sm" style="border-color:#38bdf8" onclick="loadOff('${cp.key}')">⭐${textHTML(cp.name)}</button>`).join('');
+  $('customDefBar').innerHTML=cDefs.map(cd=>`<button class="sm" style="border-color:#f97316" onclick="loadDef('${cd.key}')">🛡️${textHTML(cd.name)}</button>`).join('');
+}
+
+function syncUI(){
+  for(const button of document.querySelectorAll('#t-scan .g3 button[onclick]')){
+    const action=button.getAttribute('onclick');
+    const key=action.startsWith('loadOff')?C.play:C.def;
+    button.setAttribute('aria-pressed',String(action.includes("'"+key+"'")));
+  }
+  const pLbl=PN[C.play]||(cPlays.find(x=>x.key===C.play)?.name||C.play);
+  const dLbl=DN[C.def]||(cDefs.find(x=>x.key===C.def)?.name||C.def);
+  const clean = text => text.replace(/^[^\p{L}\p{N}]+/u,'');
+  $('offName').textContent=clean(pLbl);
+  $('defName').textContent=clean(dLbl);
+  $('curLabel').textContent=`${pLbl.replace(/^.+?\s/,'')} vs ${dLbl}`;
+  $('lblFixT').textContent=C.tt.toFixed(2);$('lblSec').textContent=C.sec;$('chkDual').checked=C.dual;
+  $('chkAutoT').checked=C.autoT;$('chkAutoAp').checked=C.autoAp;
+  $('bPass').classList.toggle('active',C.type==='pass');$('bRun').classList.toggle('active',C.type==='run');
+  const offIds=['WR1','WR2','WR3','WR4','RB','C'];
+  $('sTgt').innerHTML=offIds.map(id=>`<option value="${id}" ${id===C.tgt?'selected':''}>${id}</option>`).join('');
+  $('vTgt').textContent=C.tgt;$('rTT').value=C.tt;$('vTT').textContent=C.tt.toFixed(2)+'s';
+  $('rQbS').value=C.qbS;$('vQbS').textContent=`${C.qbS.toFixed(1)}m/s(约扔${maxRngYd(C.qbS).toFixed(0)}码)`;
+  $('rAp').value=C.ap;$('vAp').textContent=C.ap.toFixed(1)+'m';
+  $('rAcc').value=Math.round(C.acc*100);$('vAcc').textContent=Math.round(C.acc*100)+'%';
+  $('rEye').value=C.eye;$('vEye').textContent=C.eye.toFixed(2)+'s';
+  $('rSpr').value=C.spr;$('vSpr').textContent=C.spr.toFixed(1)+'m';
+  $('cPress').checked=C.press;$('cGeo').checked=C.geo;
+  $('rLos').value=C.los;$('vLos').textContent=C.los+'码';$('rW').value=C.w;$('vW').textContent=C.w+'码';$('rEz').value=C.ez;$('vEz').textContent=C.ez+'码';
+
+  const pv=ballPreview();
+  if(pv){
+    const lbl=pv.sol.ok?'弹道可行':(pv.sol.why==='range'?'超射程!':'自动抬弧');
+    $('ballFeas').textContent=lbl;
+    $('ballHint').textContent=`距离${(pv.sol.dM*MY).toFixed(0)}码 | 滞空${pv.sol.T.toFixed(2)}s | 需球速${pv.sol.vReq.toFixed(1)}m/s`;
+  }else{
+    $('ballFeas').textContent='跑球';$('ballHint').textContent='交递冲球模式';
+  }
+
+  const vis=visibilityMask();
+  $('lblOffP').style.display=vis.off?'block':'none';$('offP').style.display=vis.off?'flex':'none';
+  $('lblDefP').style.display=vis.def?'block':'none';$('defP').style.display=vis.def?'flex':'none';
+  $('offP').innerHTML=players.filter(p=>p.side==='off').map(p=>`<span class="pill off ${p.id===C.sel?'sel':''}" data-i="${p.id}">${p.id}${p.id===C.tgt?'★':''}</span>`).join('');
+  $('defP').innerHTML=players.filter(p=>p.side==='def').map(p=>`<span class="pill def ${p.id===C.sel?'sel':''}" data-i="${p.id}" style="border-color:${rCol(p.role)}">${p.id}</span>`).join('');
+  document.querySelectorAll('.pill').forEach(el=>el.onclick=()=>{C.sel=el.dataset.i;syncUI();render();});
+
+  let sel=players.find(p=>p.id===C.sel);
+  if(sel&&((sel.side==='off'&&!vis.off)||(sel.side==='def'&&!vis.def))){
+    sel=players.find(p=>(p.side==='off'&&vis.off)||(p.side==='def'&&vis.def))||null;
+    if(sel)C.sel=sel.id;
+  }
+  if(sel){
+    $('iName').textContent=`${sel.id} (${sel.side==='off'?'进攻':'防守'})`;$('iSide').textContent=sel.side==='off'?'OFF':sel.role.toUpperCase();
+    $('rSpd').value=sel.maxSpeed;$('vSpd').textContent=`${sel.maxSpeed.toFixed(1)}m/s(30码${sprint30(sel.maxSpeed).toFixed(1)}s)`;
+    $('rCod').value=sel.cod;$('vCod').textContent=sel.cod.toFixed(2);
+    $('rRea').value=sel.react;$('vRea').textContent=sel.react.toFixed(2)+'s';
+    $('rFlg').value=Math.round(sel.flag*100);$('vFlg').textContent=Math.round(sel.flag*100)+'%';
+    const isD=sel.side==='def';$('defBox').style.display=isD?'block':'none';$('bFlag').style.display=isD?'block':'none';
+    if(isD){
+      $('sRole').value=sel.role;$('bMan').style.display=sel.role==='man'?'block':'none';$('bLev').style.display=sel.role==='man'?'block':'none';
+      $('bZR').style.display=['zone','match','robber','contain'].includes(sel.role)?'block':'none';
+      $('sManT').innerHTML=offIds.map(id=>`<option value="${id}" ${id===sel.mt?'selected':''}>${id}</option>`).join('');
+      $('sLev').value=sel.lev;$('rZR').value=sel.zr;$('vZR').textContent=sel.zr.toFixed(1)+'码';
+    }
+  }
+  renderCustomBars();
+}
+
+const gM=e=>{const r=cv.getBoundingClientRect();return{px:(e.clientX-r.left-cv.clientLeft)*V.cw/cv.clientWidth,py:(e.clientY-r.top-cv.clientTop)*V.ch/cv.clientHeight};};
+cv.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  cv.setPointerCapture(e.pointerId);
+  if(appMode==='lan'&&lan.myLocked)return;
+  if(sim&&appMode==='solo')stopSim();
+  if(appMode==='lan'&&lan.state&&lan.state.phase!=='PLANNING'&&lan.state.phase!=='LOBBY')return;
+  const vis=visibilityMask(),{px,py}=gM(e),yd=p2y(px,py);
+  if(C.mode==='drag'&&vis.def&&zonesVisible()){
+    for(const p of players)if(p.side==='def'&&['zone','match','robber','contain'].includes(p.role)){
+      const z=y2p(p.zx,p.zy);if(Math.hypot(px-z.x,py-z.y)<=11){C.sel=p.id;drag={k:'z',p};syncUI();render();return;}
+    }
+  }
+  let hit=null,bd=17;for(const p of players){
+    if((p.side==='off'&&!vis.off)||(p.side==='def'&&!vis.def))continue;
+    const q=y2p(p.x,p.y),d=Math.hypot(px-q.x,py-q.y);if(d<bd){bd=d;hit=p;}
+  }
+  if(hit){C.sel=hit.id;if(C.mode==='drag')drag={k:'p',p:hit};syncUI();render();return;}
+  if(C.mode==='route'){
+    const s=players.find(p=>p.id===C.sel);
+    if(s&&s.id!=='QB'&&((s.side==='off'&&vis.off)||(s.side==='def'&&vis.def))){
+      if(s.side==='def')s.role='custom';
+      s.route.push({x:cx(yd.x),y:cy(yd.y)});syncUI();render();
+    }
+  }
+});
+cv.addEventListener('pointermove',e=>{
+  if(!e.isPrimary)return;
+  if(!drag)return;const{px,py}=gM(e),yd=p2y(px,py);
+  if(drag.k==='p'){drag.p.x=cx(yd.x);drag.p.y=drag.p.side==='off'?Math.max(-C.ez+1,Math.min(C.los-.2,yd.y)):Math.max(C.los+.5,Math.min(FLEN+C.ez-1,yd.y));}
+  else{drag.p.zx=cx(yd.x);drag.p.zy=cy(yd.y);}
+  render();
+});
+cv.addEventListener('lostpointercapture',e=>{if(e.isPrimary&&drag){drag=null;render();}});
+
+function zonesVisible(){
+  return $('showZones').checked || appMode==='lan' || $('t-ros').classList.contains('active') || $('defList').open;
+}
+$('showZones').onchange=render;
+$('defList').ontoggle=render;
+$('openStage').onclick=()=>{ $('stage').showModal(); };
+$('closeStage').onclick=()=> $('stage').close();
+for(const id of ['offList','defList']) $(id).addEventListener('click',e=>{
+  if(e.target.closest('button[onclick]'))$(id).open=false;
+});
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.t===t));
+  document.querySelectorAll('.tc').forEach(x=>x.classList.toggle('active',x.id==='t-'+t));
+  render();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.t));
+
+$('btnModeLan').onclick=()=>{activeScan?.cancel();appMode='lan';$('bridge3dBar').style.display='none';switchTab('lan');if(!lan.connected&&isHttp)connectLan();renderLanUI();syncUI();render();};
+$('btnModeSolo').onclick=()=>{appMode='solo';lan.replaying=false;stopSim();$('bridge3dBar').style.display=isHttp?'flex':'none';switchTab('scan');renderLanUI();syncUI();render();};
+
+$('btnLanJoin').onclick=connectLan;
+$('btnSeatA').onclick=()=>sendWs({type:'CLAIM_SEAT',seat:'A',name:$('inLanName').value});
+$('btnSeatB').onclick=()=>sendWs({type:'CLAIM_SEAT',seat:'B',name:$('inLanName').value});
+$('btnSeatSpec').onclick=()=>sendWs({type:'CLAIM_SEAT',seat:'spec',name:$('inLanName').value});
+$('sLanMode').onchange=e=>sendWs({type:'UPDATE_CONFIG',mode:e.target.value});
+$('sLanClock').onchange=e=>sendWs({type:'UPDATE_CONFIG',playClock:+e.target.value});
+$('rLanLos').oninput=e=>{$('vLanLos').textContent=e.target.value+'码';};
+$('rLanLos').onchange=e=>sendWs({type:'UPDATE_CONFIG',los:+e.target.value});
+$('sLanRoster').onchange=e=>{
+  const v=e.target.value;
+  if(v==='dec6'){
+    sendWs({type:'UPDATE_CONFIG',rules:{rosterPreset:'dec6',qbS:21.6,acc:.84,spr:.75,eye:.18,offStats:{s:6.68,c:.62,r:.28},defStats:{s:9.5,c:.98,r:.08,f:1.0}}});
+  }else{
+    sendWs({type:'UPDATE_CONFIG',rules:{rosterPreset:'balanced',qbS:21.0,acc:.80,spr:.90,eye:.25,offStats:{s:7.0,c:.82,r:.21},defStats:{s:7.0,c:.82,r:.20,f:.75}}});
+  }
+};
+$('btnLanStart').onclick=()=>sendWs({type:'START_MATCH'});
+$('btnLanSwap').onclick=()=>sendWs({type:'SWAP_SIDES'});
+$('btnLanReset').onclick=()=>sendWs({type:'RESET_MATCH',toLobby:true});
+$('btnExportHist').onclick=()=>{
+  if(!lan.state||!lan.state.history.length){alert('暂无战报可导出');return;}
+  const blob=new Blob([JSON.stringify(lan.state.history,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`flag7v7_${lan.state.room}_${Date.now()}.json`;a.click();
+};
+
+$('btnPlay').onclick=()=>playing?(playing=false,$('btnPlay').textContent='▶ 继续',cancelAnimationFrame(raf)):startPlay();
+$('btnSlow').onclick=e=>{C.slow=!C.slow;e.target.classList.toggle('active',C.slow);};
+$('btnReset').onclick=()=>{if(appMode==='solo')stopSim();};
+
+$('btnScanAll').onclick=scanAllTargets;
+$('btnFindPB').onclick=findBestPlaybook;
+$('btnOffROI').onclick=()=>runTrainingROI('off');
+$('btnDefROI').onclick=()=>runTrainingROI('def');
+$('chkAutoT').onchange=e=>{C.autoT=e.target.checked;};
+$('chkAutoAp').onchange=e=>{C.autoAp=e.target.checked;};
+$('chkDual').onchange=e=>{stopSim();C.dual=e.target.checked;syncUI();render();};
+
+$('btnSavePlay').onclick=()=>{
+  const nm=prompt('给这套自定义进攻起个名字（如：中锋Drag改）：','进攻'+(cPlays.length+1));
+  if(!nm)return;
+  const key='cust_'+Date.now();
+  cPlays.push({key,name:nm.slice(0,10),baseLos:C.los,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,
+    offs:players.filter(p=>p.side==='off').map(o=>({id:o.id,x:o.x,y:o.y,rt:o.route.map(q=>[q.x,q.y])}))});
+  if(cPlays.length>6)cPlays.shift();
+  try{store.setItem('f7v31_ply',JSON.stringify(cPlays));}catch(_){}
+  C.play=key;syncUI();if(appMode==='lan')renderLanUI();
+};
+
+$('btnSaveDef').onclick=()=>{
+  const nm=prompt('给这套自定义防线起个名字（如：对阵强敌防线）：','防线'+(cDefs.length+1));
+  if(!nm)return;
+  const key='cdef_'+Date.now();
+  cDefs.push({key,name:nm.slice(0,10),baseLos:C.los,baseW:C.w,
+    defs:players.filter(p=>p.side==='def').map(d=>({id:d.id,x:d.x,y:d.y,role:d.role,mt:d.mt,lev:d.lev,zx:d.zx,zy:d.zy,zr:d.zr,rt:d.route.map(q=>[q.x,q.y])}))});
+  if(cDefs.length>6)cDefs.shift();
+  try{store.setItem('f7v31_def',JSON.stringify(cDefs));}catch(_){}
+  C.def=key;syncUI();if(appMode==='lan')renderLanUI();
+};
+
+$('btnPresetMatchup').onclick=()=>{
+  stopSim();applyPreset('dec6');rosEdited=true;rulesEdited=true;
+  for(const p of players){
+    if(p.side==='off'){p.maxSpeed=6.68;p.cod=.62;p.react=.28;}
+    else{p.maxSpeed=9.5;p.cod=.98;p.react=.08;p.flag=1.0;}
+  }
+  C.qbS=21.6;
+  saveStats();syncUI();render();
+};
+
+$('modeDrag').onclick=()=>{C.mode='drag';$('modeDrag').classList.add('active');$('modeRoute').classList.remove('active');};
+$('modeRoute').onclick=()=>{C.mode='route';$('modeRoute').classList.add('active');$('modeDrag').classList.remove('active');if(C.sel==='QB')C.sel=C.tgt;syncUI();render();};
+$('btnUndoPt').onclick=()=>{stopSim();const s=players.find(p=>p.id===C.sel);if(s&&s.route.length){s.route.pop();render();}};
+$('btnClearRoute').onclick=()=>{stopSim();const s=players.find(p=>p.id===C.sel);if(s){s.route=[];render();}};
+$('btnFullView').onclick=e=>{C.full=!C.full;e.target.classList.toggle('active',C.full);render();};
+
+$('sTgt').onchange=e=>{stopSim();C.tgt=e.target.value;syncUI();render();};
+$('rTT').oninput=e=>{stopSim();C.tt=+e.target.value;syncUI();render();};
+$('rQbS').oninput=e=>{stopSim();rulesEdited=true;C.qbS=+e.target.value;saveStats();syncUI();render();};
+$('rAp').oninput=e=>{stopSim();C.ap=+e.target.value;saveStats();syncUI();render();};
+$('rAcc').oninput=e=>{rulesEdited=true;C.acc=+e.target.value/100;saveStats();syncUI();};
+$('rEye').oninput=e=>{rulesEdited=true;C.eye=+e.target.value;saveStats();syncUI();render();};
+$('rSpr').oninput=e=>{rulesEdited=true;C.spr=+e.target.value;saveStats();syncUI();render();};
+$('cPress').onchange=e=>{rulesEdited=true;C.press=e.target.checked;};
+$('cGeo').onchange=e=>{rulesEdited=true;C.geo=e.target.checked;};
+$('rLos').oninput=e=>{if(appMode==='lan')return;stopSim();const n=+e.target.value,d=n-C.los;C.los=n;for(const p of players){p.y=cy(p.y+d);p.zy=cy(p.zy+d);for(const q of p.route)q.y=cy(q.y+d);}syncUI();render();};
+$('rW').oninput=e=>{if(appMode==='lan')return;stopSim();const o=C.w;C.w=+e.target.value;const r=C.w/o;for(const p of players){p.x=cx(p.x*r);p.zx=cx(p.zx*r);for(const q of p.route)q.x=cx(q.x*r);}saveStats();syncUI();render();};
+$('rEz').oninput=e=>{if(appMode==='lan')return;stopSim();C.ez=+e.target.value;saveStats();syncUI();render();};
+
+const gS=()=>players.find(p=>p.id===C.sel);
+$('rSpd').oninput=e=>{const p=gS();if(p){rosEdited=true;p.maxSpeed=+e.target.value;saveStats();syncUI();render();}};
+$('rCod').oninput=e=>{const p=gS();if(p){rosEdited=true;p.cod=+e.target.value;saveStats();syncUI();render();}};
+$('rRea').oninput=e=>{const p=gS();if(p){rosEdited=true;p.react=+e.target.value;saveStats();syncUI();render();}};
+$('rFlg').oninput=e=>{const p=gS();if(p){rosEdited=true;p.flag=+e.target.value/100;saveStats();syncUI();render();}};
+$('sRole').onchange=e=>{stopSim();const p=gS();if(p){p.role=e.target.value;syncUI();render();}};
+$('sManT').onchange=e=>{stopSim();const p=gS();if(p){p.mt=e.target.value;syncUI();render();}};
+$('sLev').onchange=e=>{stopSim();const p=gS();if(p){p.lev=e.target.value;syncUI();render();}};
+$('rZR').oninput=e=>{stopSim();const p=gS();if(p){p.zr=+e.target.value;syncUI();render();}};
+$('btnSyncTeam').onclick=()=>{const s=gS();if(!s)return;rosEdited=true;for(const p of players)if(p.side===s.side){p.maxSpeed=s.maxSpeed;p.cod=s.cod;p.react=s.react;p.flag=s.flag;}saveStats();syncUI();render();};
+$('btnRstStat').onclick=()=>{rosEdited=false;rStats={};try{store.removeItem('f7v31_ros');}catch(_){}loadOff(C.play);loadDef(C.def);};
+addEventListener('resize',render);
+
+// Init
+$('s3dRoster').value=C.rosterPreset;
+loadOff('y_cross');loadDef('user_custom');
+try{
+  const sn=store.getItem('flag3d_name'),ss=store.getItem('flag3d_slot');
+  if(sn)$('in3dName').value=sn;
+  if(ss)$('s3dSlot').value=ss;
+}catch(_){}
+$('in3dName').onchange=()=>{try{store.setItem('flag3d_name',$('in3dName').value.trim()||'同学');}catch(_){}};
+$('s3dSlot').onchange=()=>{try{if($('s3dSlot').value)store.setItem('flag3d_slot',$('s3dSlot').value);else store.removeItem('flag3d_slot');}catch(_){}};
+
+function refresh3dRoomStatus(){
+  if(practice)return;
+  if(!isHttp||appMode==='lan')return;
+  const rm=(($('in3dRoom').value)||target3dRoom||'FIELD1').trim().toUpperCase().slice(0,12)||'FIELD1';
+  fetch(`/api/3d/room?room=${encodeURIComponent(rm)}`)
+    .then(r=>r.json())
+    .then(d=>{
+      if(!d||appMode==='lan'||(from3d&&refresh3dRoomStatus._hydrated&&d.clientCount===0))return;
+      if(from3d&&!refresh3dRoomStatus._hydrated){
+        refresh3dRoomStatus._hydrated=true;
+        hydrateFrom3dRoom(d);
+      }else if(d.clientCount>0){
+        const occTxt=Object.entries(d.occupants||{}).map(([k,v])=>`${k}:${v}`).slice(0,4).join(' ');
+        $('bridge3dText').textContent=`🟢 3D 房间 ${d.room} 已有 ${d.clientCount} 人在线 (${occTxt})`;
+      }else{
+        $('bridge3dText').textContent='确认房间和位置后，将用这套战术开球。';
+      }
+    }).catch(()=>{});
+}
+
+$('bridge3dBar').style.display=(isHttp&&appMode!=='lan')?'flex':'none';
+if(isHttp&&!practice){
+  fetch('/api/info').then(r=>r.json()).then(d=>{
+    const urls=(d.ips||[]).map(ip=>`<code>http://${ip}:${d.port}</code>`).join(' 或 ');
+    $('lanHostBox').innerHTML=`<b>同学局域网浏览器打开：</b>${urls||`<code>http://localhost:${d.port}</code>`}`;
+  }).catch(()=>{});
+  if(wantLan2d){
+    switchTab('lan');
+    connectLan();
+  }else{
+    switchTab('scan');
+    refresh3dRoomStatus();
+    setInterval(refresh3dRoomStatus,3000);
+  }
+}
+renderLanUI();
+// A local opponent exercises the same planning, lock and replay controls.
+// Only the live laboratory connects to a coach room.
+function practiceDuel() {
+  const preset = E.ROSTER_PRESETS.dec6;
+  const rules = { ...C, offStats: preset.off, defStats: preset.def };
+  let state = {
+    phase: 'LOBBY',
+    rules,
+    los: 20,
+    offTeam: 'A',
+    defTeam: 'B',
+    names: { A: '你', B: '练习教练' },
+    mode: 'drill',
+    playClock: 0,
+    score: { A: 0, B: 0 },
+    seatsOccupied: { A: false, B: true },
+    history: [],
+    readyNext: { A: false, B: true },
+  };
+  let snap;
+  function send(json) {
+    const m = JSON.parse(json);
+    switch (m.type) {
+      case 'CLAIM_SEAT':
+        lan.seat = m.seat;
+        state.seatsOccupied.A = m.seat === 'A';
+        break;
+      case 'START_MATCH':
+      case 'READY_NEXT':
+        state = { ...state, phase: 'PLANNING', defLocked: true, offLocked: false };
+        break;
+      case 'LOCK_PLAN':
+        snap = {
+          snapId: 1,
+          seed: 19,
+          rules,
+          offTeam: 'A',
+          los: 20,
+          offPlan: m.plan,
+          defPlan: serializeDefPlan(),
+        };
+        state = { ...state, phase: 'PLAYING', offLocked: true };
+        handleServerState(state);
+        lan.activeSnapId = 1;
+        applySnapToEngine(snap);
+        startPlay();
+        return;
+      case 'SNAP_DONE':
+        snap.result = { summary: m.txt || m.out };
+        state = { ...state, phase: 'RESULT', lastResult: snap.result, history: [snap] };
+        break;
+      default:
+        return;
+    }
+    handleServerState(state);
+  }
+  $('lanHostBox').textContent = '练习对手已就位 · 本次不会连接真实房间。';
+  lan.ws = { readyState: 1, send };
+  lan.connected = true;
+  handleServerState(state);
+}
+$('labLearn').hidden = !isHttp;
+if (isHttp)
+  import('./js/huddle2d.js').then(({ mountAcademy, unitMap }) => {
+    const guide = mountAcademy({ room: () => target3dRoom, lab: true });
+    $('labLearn').onclick = () => guide.open(4);
+    if (!practice) return;
+    $('labLearn').hidden = true;
+    switchTab('scan');
+    const step = (target, title, text, extra = {}) => ({ target, title, text, ...extra });
+    const change = (id, title, text, check) => step('#' + id, title, text, { event: 'change', check });
+    const tab = (key, title, text) => step('[data-t="' + key + '"]', title, text);
+    const watch = step('#btnPlay', '播放这套战术', '看球员怎么跑，再看球到达时身边有谁。');
+    const reset = step('#btnReset', '回到开球前', '只重置这次演示，刚才的战术会保留。');
+    const start = (steps, win, tip) =>
+      guide.start({ id: learning, name: unitMap.get(learning).title, steps, win, tip });
+    const search = (selector, title, text, out, status) =>
+      step(selector, title, text, {
+        enter: () => {
+          if (selector === '#btnDefROI') $('roiOut').replaceChildren();
+        },
+        until: () => !busy && !!document.querySelector(out),
+        info: () =>
+          busy
+            ? ['正在逐组模拟', $(status).textContent + '。再点一次可停止。']
+            : [
+                title,
+                /停止|失败/.test($(status).textContent) ? $(status).textContent + '，点黄框重试。' : text,
+              ],
+      });
+    const expand = (id,title) => step('#'+id+' summary',title,'点一下展开选项。');
+    const off = step('#t-scan [onclick*="mesh"]', '选交叉进攻', '蓝队接球手交叉跑，试着把防守拉开。');
+    const def = step('#t-scan [onclick*="cover1"]', '配一套盯人防守', '红队各自盯人。看看交叉时谁会跑出空位。');
+    const spot = (x, y) => () => {
+      const r = cv.getBoundingClientRect(),
+        p = y2p(x, y);
+      return {
+        x: r.x + cv.clientLeft + (p.x * cv.clientWidth) / V.cw - 17,
+        y: r.y + cv.clientTop + (p.y * cv.clientHeight) / V.ch - 17,
+        w: 34,
+        h: 34,
+      };
+    };
+    if (learning === 'preview') {
+      let count, owner;
+      return start(
+        [
+          expand('offList','打开进攻列表'),
+          off,
+          expand('defList','打开防守列表'),
+          def,
+          step('#modeRoute', '切到画路线', '试着给当前选中的球员多画一段。'),
+          step('#fieldCanvas', '点一块空地', '点黄圈，在原有跑线后面加一个拐点。', {
+            event: 'pointerup',
+            point: spot(11, 32),
+            enter: () => {
+              owner = gS();
+              count = owner.route.length;
+            },
+            check: () => {
+              C.sel = owner.id;
+              syncUI();
+              render();
+              return owner.route.length > count;
+            },
+          }),
+          step('#btnUndoPt', '撤回刚才的拐点', '想重画整条路线也可以用「清空」。'),
+          step('#btnSlow', '开启半速', '先慢一点看两队怎么跑。'),
+          watch,
+          reset,
+          expand('offList','回到进攻列表'),
+          step('#btnSavePlay', '收藏进攻', '起个名字。这里先暂存，退出练习就清空。', {
+            check: () => !!cPlays.length,
+          }),
+          expand('defList','打开防守列表'),
+          step('#btnSaveDef', '保存防线', '防守也能单独保存，用来试不同的进攻。', {
+            check: () => !!cDefs.length,
+          }),
+          step('#openStage','选择上场房间','正式使用前，可以先核对房间号和位置。'),
+          step('#btnEnter3DBar', '试试带战术上场', '正式使用会把当前战术送到指定的 3D 房间。这次只做预演。'),
+        ],
+        '战术预演完成',
+        '真实房间未改变。以后要保留原阵型，可以选择「只进房间」。',
+      );
+    }
+    if (learning === 'scan')
+      return start(
+        [
+          expand('passStudy','找找传球机会'),
+          change('scanSamples', '先选验证次数', '试试 50 次。样本越多通常越稳定，也更费时间。'),
+          search(
+            '#btnScanAll',
+            '开始全员扫描',
+            '让电脑试不同目标和出手时间，找出传球机会。',
+            '#scanOut .hm-cell',
+            'scanStatus',
+          ),
+          step(
+            () => document.querySelector('.hm-cell.best') || document.querySelector('.hm-cell'),
+            '点高亮的格子',
+            '每行是一名队友，每列是出手时间。格子里是传成率，点一下看试传。',
+          ),
+          reset,
+          step('#scanOut tr.clk', '看看排名第一的方案', '点这一行，把目标、时间和弧线一起带到球场。'),
+          watch,
+        ],
+        '知道怎么找传球机会了',
+        '一读是首选，二读是备选。传成率以外，也要留意推进码数和失误。',
+      );
+    if (learning === 'compareBook')
+      return start(
+        [
+          expand('defList','打开防守列表'),
+          def,
+          expand('playStudy','看看哪套进攻更有效'),
+          search(
+            '#btnFindPB',
+            '点「开始对比」',
+            '先只对付这一套防守。勾选综合评测时会多试四种防守。',
+            '[data-load]',
+            'bookStatus',
+          ),
+          step('[data-load="0"]', '应用排第一的方案', '看看首选目标、平均码数和失误风险，再播放。'),
+          reset,
+          change('chkMultiD', '下次可以多试几种防线', '勾上这一项，下一次对比就会综合五种防守。'),
+        ],
+        '会按对手挑战术了',
+        '模拟结果取决于当前阵容、场地和防守，多试几套再决定。',
+      );
+    if (learning === 'roi')
+      return start(
+        [
+          tab('roi', '打开训练收益', '想知道相同时间练什么更值？先选一边。'),
+          search(
+            '#btnOffROI',
+            '对比进攻训练',
+            '保持对手不变，分别提高进攻能力。',
+            '#roiOut .roi',
+            'trainingStatus',
+          ),
+          step('#roiOut .dg', '找到「建议先练」', '这是和原有水平对比后的建议。下面列出每种训练的变化。', {
+            label: '再看防守',
+          }),
+          search(
+            '#btnDefROI',
+            '对比防守训练',
+            '这次看哪种训练能压低对手达阵率。',
+            '#roiOut .roi',
+            'trainingStatus',
+          ),
+          step('#roiOut .roi', '看看防守收益', '上方是减少对手达阵的幅度，下方还有失误和推进变化。', {
+            label: '看懂了',
+          }),
+        ],
+        '你会用模拟安排训练了',
+        '换阵型或换对手后，可以重新比较，看看训练重点有没有变。',
+      );
+    if (learning === 'physics')
+      return start(
+        [
+          tab('set', '打开参数设置', '从选择传球目标开始。'),
+          change('sTgt', '换个首选目标', '先传给谁，谁就是一读。'),
+          change('chkDual', '打开二读', '首选被封住时，试着改传给备选队友。'),
+          change('rTT', '调整出手时间', '向左就是更早把球传出去。'),
+          change('rQbS', '调整传球速度', '速度越快，留给防守的反应时间越少。'),
+          change('rAp', '改变弧线高度', '高球能越过防守，落下也更慢。'),
+          change('rAcc', '调整接传成功率', '改变没有防守干扰时，传球和接球配合成功的概率。'),
+          expand('courtSetup','展开防守和场地尺寸'),
+          change('rEye', '调整防守预判', '改变防守人根据传球手视线提前行动的时间。'),
+          change('rSpr', '调整落点偏差', '向右增加偏差，让同一球有不同结果。'),
+          change('cPress', '切换冲传压力', '开启时，防守人逼近会影响传球。'),
+          change('cGeo', '切换拔旗修正', '拔旗率不到 100% 时，让拔旗角度和距离影响结果。'),
+          change('rLos', '移动开球线', '向右拉，离得分线更近。'),
+          change('rW', '改变场宽', '球员的站位也会按比例变化。'),
+          change('rEz', '调整端区深度', '改变得分线后可接球的空间。'),
+          watch,
+        ],
+        '你能控制演练条件了',
+        '想知道哪个变化最有用，下一次可以只改一项再扫描。',
+      );
+    if (learning === 'roster')
+      return start(
+        [
+          tab('ros', '打开球员面板', '先挑一个进攻球员。'),
+          step('#offP [data-i="WR1"]', '选外接手 WR1', '下方数值属于你选中的这个人。'),
+          change('rSpd', '调整最快速度', '旁边会显示冲刺 30 码大约要多久。'),
+          change('rCod', '调整变向能力', '观察他转弯时能保留多少速度。'),
+          change('rRea', '调整反应时间', '秒数越少，反应越快。'),
+          step('#btnSyncTeam', '同步给进攻组', '这一键会把当前能力给同队球员，练习里可以放心试。'),
+          step('#defP [data-i="RUSH"]', '换到防守组', '选冲传手，试试给他换一份任务。'),
+          change('sRole', '设为盯人', '先选择「盯人」，再给他选对手。', (e) => e.target.value === 'man'),
+          change('sManT', '换一个盯防目标', '选想要跟住的蓝队球员。'),
+          change('sLev', '改变盯人策略', '试试卡内线或贴身，限制对手跑动。'),
+          change('rFlg', '调整拔旗能力', '这项能力会影响防守人伸手拔旗的成功率。'),
+          change('sRole', '改成区域', '选「区域」，把守一块空地。', (e) => e.target.value === 'zone'),
+          change('rZR', '调整防区半径', '看看场地上的圆圈如何变化。'),
+          step('#btnRstStat', '还原这次练习', '正式使用时会清除本机球员自定义数值，这里只重置练习数据。'),
+        ],
+        '你会调整两队的能力了',
+        '正式使用时，先选人再调数值。同步全队前记得检查选中的是哪一边。',
+      );
+    if (learning === 'duel')
+      return start(
+        [
+          step('#btnModeLan', '切到盲选教练战', '这次由练习教练扮演红队，不会加入真实房间。'),
+          step('#btnSeatA', '坐蓝队 A', '真实对战时，两位教练先进入同一房间，分别坐两边。'),
+          step('#btnLanStart', '开始新比赛', '双方各自布阵，锁定前看不见对方的战术。'),
+          step('#lanCmdBody [onclick*="mesh"]', '选交叉进攻', '对面已经锁定防守，等你选好才揭晓。'),
+          change('sLanTgt', '换一个首选目标', '对方还看不见你的选择。'),
+          step('#btnLanLock', '锁定这次进攻', '锁定后双方的战术会一起揭晓。'),
+          {
+            title: '看两队交手',
+            text: '留意接球后跑了多远。模拟结束后会自动出现战报。',
+            busy: true,
+            until: () => lan.state.phase === 'RESULT',
+          },
+          step('#lanHistList button', '打开这一档的战报', '点「复盘」重看这一档。正式比赛可以导出战报。'),
+          step('#lanCmdBody [onclick*="sendReadyNext"]', '准备下一档', '双方点准备后，就能重新布阵。'),
+        ],
+        '盲选练习完成',
+        '进同一房间，分坐两边，各自锁定。想先看比赛，也可以坐观战席。',
+      );
+  });
+
+})();
+</script>
+</body>
+</html>

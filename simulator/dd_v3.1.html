@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>7v7 腰旗战术选型 & 训练性价比工作台 v3.1 Pro</title>
+<style>
+:root{--bg:#070b14;--p1:#121b2d;--p2:#0d1422;--bd:#25354f;--tx:#e2e8f0;--mu:#94a3b8;--ac:#38bdf8;--gd:#facc15;--gn:#22c55e;--or:#f97316;--rd:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+header{height:44px;background:var(--p1);border-bottom:1px solid var(--bd);padding:0 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:6px}
+header h1{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.badge{font-size:10.5px;background:rgba(56,189,248,.16);color:var(--ac);padding:2px 6px;border-radius:99px;border:1px solid rgba(56,189,248,.35)}
+.toolbar,.mode-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+button{background:#1d2b44;color:var(--tx);border:1px solid var(--bd);padding:4px 9px;border-radius:6px;font-size:11.5px;cursor:pointer;font-weight:500}
+button:hover{background:#293c5e}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:600}
+button.success{background:#15803d;border-color:#22c55e;color:#fff;font-weight:600}
+button.warn{background:#c2410c;border-color:#f97316;color:#fff;font-weight:600}
+button.purple{background:#7e22ce;border-color:#c084fc;color:#fff;font-weight:600}
+button.danger{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+button.active{background:#0284c7;border-color:#7dd3fc;color:#fff}
+button.sm{padding:3px 7px;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.canvas-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;background:#060a12;min-width:0}
+.canvas-topbar,.hud-strip{width:100%;max-width:650px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.canvas-topbar{margin-bottom:5px}
+.hint-bar{font-size:10.5px;color:var(--mu);background:var(--p1);padding:3px 8px;border-radius:5px;border:1px solid var(--bd)}
+.canvas-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+canvas{border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid var(--bd);cursor:crosshair;max-height:100%;max-width:100%}
+.hud-strip{margin-top:5px;background:var(--p1);border:1px solid var(--bd);border-radius:7px;padding:5px 10px;font-size:11px}
+.hud-val{font-family:ui-monospace,monospace;font-weight:700;color:var(--ac)}
+.sidebar{width:520px;flex-shrink:0;background:var(--p1);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--bd);background:var(--p2);flex-shrink:0}
+.tab{flex:1;padding:9px 3px;text-align:center;font-size:11.5px;font-weight:700;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent}
+.tab.active{color:var(--ac);border-bottom-color:var(--ac);background:var(--p1)}
+.tc{flex:1;overflow-y:auto;padding:9px 11px;display:none}.tc.active{display:block}
+.sec{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.st{font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.ctl{margin-bottom:6px}.ctl:last-child{margin-bottom:0}
+.ctl label{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:2px}
+.ctl .val{font-family:ui-monospace,monospace;color:var(--ac);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--ac);cursor:pointer;height:5px}
+select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:4px 7px;font-size:11.5px}
+.chk{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;margin-top:5px;cursor:pointer}
+.chk input{accent-color:var(--ac)}
+.tiny{font-size:10.5px;color:var(--mu);line-height:1.4}
+table.tb{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:5px}
+table.tb th{text-align:left;color:var(--mu);padding:4px 3px;border-bottom:1px solid var(--bd);font-size:9.8px;white-space:nowrap}
+table.tb td{padding:5px 3px;border-bottom:1px solid rgba(37,53,79,.5);font-family:ui-monospace,monospace;white-space:nowrap}
+table.tb tr.clk{cursor:pointer}table.tb tr.clk:hover{background:rgba(56,189,248,.13)}
+table.tb tr.act{background:rgba(250,204,21,.15)}
+table.tb tr.dual{background:rgba(34,197,94,.12)}
+.tag{display:inline-block;padding:1px 4px;border-radius:4px;font-size:9.5px;font-family:sans-serif;font-weight:700}
+.t1{background:rgba(250,204,21,.22);color:#fde047}.t2{background:rgba(56,189,248,.2);color:#7dd3fc}
+.td{background:rgba(34,197,94,.22);color:#4ade80}.tb2{background:rgba(239,68,68,.2);color:#fca5a5}
+.tm{background:rgba(148,163,184,.16);color:#cbd5e1}
+.pw{height:5px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:5px;display:none}
+.pb{height:100%;background:linear-gradient(90deg,#0284c7,#22c55e);width:0%}
+.card{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:7px 9px;margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.card .title{font-size:12px;font-weight:700;color:#e2e8f0}
+.card .meta{font-size:10.5px;color:var(--mu);margin-top:2px}
+.roi{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:7px 9px;margin-bottom:5px}
+.roih{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-bottom:4px;gap:6px}
+.roibg{height:7px;background:var(--p1);border-radius:99px;overflow:hidden}.roif{height:100%;border-radius:99px}
+.pills{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.pill{padding:3px 7px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent;opacity:.82}
+.pill.off{background:rgba(59,130,246,.2);color:#93c5fd;border-color:rgba(59,130,246,.4)}
+.pill.def{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.pill.sel{opacity:1;outline:2px solid var(--gd)}
+.dg{font-size:11px;line-height:1.45;padding:6px 8px;border-radius:6px;border-left:3px solid;margin-top:5px}
+.dg-i{background:rgba(56,189,248,.1);border-color:#38bdf8;color:#bae6fd}
+.dg-o{background:rgba(34,197,94,.1);border-color:#22c55e;color:#bbf7d0}
+.dg-w{background:rgba(249,115,22,.12);border-color:#f97316;color:#fed7aa}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏈 7v7 腰旗战术选型 & 训练性价比工作台 <span class="badge">v3.1 Pro</span></h1>
+  <div class="toolbar">
+    <button id="btnPlay" class="success">▶ 播放演示</button>
+    <button id="btnSlow">0.5×慢放</button>
+    <button id="btnReset">↺ 重置</button>
+    <button id="btnScanTop" class="primary">⚡ 全员 500×7 扫描</button>
+    <button id="btnSavePlay" class="sm">💾 收藏进攻</button>
+    <button id="btnSaveDef" class="sm">🛡️ 存防线</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="canvas-area">
+    <div class="canvas-topbar">
+      <div class="mode-group">
+        <button id="modeDrag" class="active sm">🖱️ 选人/拖站位</button>
+        <button id="modeRoute" class="sm">✏️ 画路线(攻防)</button>
+        <button id="btnUndoPt" class="sm">↩ 撤拐点</button>
+        <button id="btnClearRoute" class="sm danger">🗑 清路线</button>
+        <button id="btnFullView" class="sm">🔭 全景</button>
+      </div>
+      <div class="hint-bar" id="hintText">金线★=一读 | 青线②=二读 | 点右侧表格任意行直接切换并演示</div>
+    </div>
+    <div class="canvas-wrap"><canvas id="fieldCanvas"></canvas></div>
+    <div class="hud-strip">
+      <div>模式:<span class="hud-val" id="hudTarget">WR2</span></div>
+      <div>时间:<span class="hud-val" id="hudTime">0.00s</span></div>
+      <div>球高:<span class="hud-val" id="hudAlt">—</span></div>
+      <div>空位:<span class="hud-val" id="hudSep">—</span></div>
+      <div>结果:<span class="hud-val" id="hudResult">—</span></div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="tabs">
+      <div class="tab active" data-t="scan">🎯 扫描与挑战术</div>
+      <div class="tab" data-t="roi">📈 练啥最划算</div>
+      <div class="tab" data-t="set">⚙️ 球速与现实</div>
+      <div class="tab" data-t="ros">🏃 队员与防线</div>
+    </div>
+
+    <div class="tc active" id="t-scan">
+      <div class="sec">
+        <div class="st"><span>1. 切换攻防（队员体能自动记忆不丢失）</span><span class="tiny" id="curLabel">Y-Cross vs 你的定制防线</span></div>
+        <div class="tiny" style="margin-bottom:3px">内置经典战术：</div>
+        <div class="g3">
+          <button class="sm" onclick="loadOff('flood')">🌊 强侧过载</button>
+          <button class="sm" onclick="loadOff('mesh')">✖️ 交叉Mesh</button>
+          <button class="sm" onclick="loadOff('verts')">🚀 四纵深</button>
+          <button class="sm" onclick="loadOff('pa_slant')">🎭 假跑斜线</button>
+          <button class="sm" onclick="loadOff('checkdown')">🩹 破铁壁短拉</button>
+          <button class="sm" onclick="loadOff('sweep')">🏃 边路跑球</button>
+        </div>
+        <div class="tiny" style="margin:6px 0 3px">推荐实战新战术（12/6 慢攻打快防冲分库）：</div>
+        <div class="g3">
+          <button class="sm primary" onclick="loadOff('y_cross')">✈️ Y-Cross交叉</button>
+          <button class="sm primary" onclick="loadOff('sail_trips')">⛵ Trips Sail</button>
+          <button class="sm primary" onclick="loadOff('center_leak_drag')">🎯 中锋Drag</button>
+          <button class="sm primary" onclick="loadOff('quick_out_smash')">⚡ Quick Smash</button>
+          <button class="sm primary" onclick="loadOff('stick_quick')">📐 Quick Stick</button>
+          <button class="sm primary" onclick="loadOff('rb_angle_cross')">🔀 RB Angle</button>
+        </div>
+        <div id="customBar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px"></div>
+        <div class="tiny" style="margin:6px 0 3px">对手防守靶子：</div>
+        <div class="g3">
+          <button class="sm warn" onclick="loadDef('user_custom')">🎯 你的定制防线</button>
+          <button class="sm danger" onclick="loadDef('iron_wall')">🧱 7人铁壁</button>
+          <button class="sm" onclick="loadDef('cover3_match')">🕸️ Cover3转盯</button>
+          <button class="sm" onclick="loadDef('double_blitz')">⚡ 双冲传</button>
+          <button class="sm" onclick="loadDef('bracket')">🔒 双人包夹</button>
+          <button class="sm" onclick="loadDef('cover2')">🛡️ Cover2</button>
+          <button class="sm" onclick="loadDef('cover1')">🏃 Cover1盯人</button>
+        </div>
+        <div id="customDefBar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px"></div>
+      </div>
+
+      <div class="sec">
+        <div class="st"><span>2. 当前战术：传/交给谁最稳？（每人 500 次）</span></div>
+        <button class="primary" id="btnScanAll" style="width:100%">⚡ 批量扫描全部 7 项 + 自动配「一读→二读」联动</button>
+        <label class="chk"><input type="checkbox" id="chkAutoT" checked> 自动搜出每人黄金出手秒数（不勾则固定按 <span id="lblFixT">1.80</span>s）</label>
+        <label class="chk"><input type="checkbox" id="chkAutoAp" checked> 自动匹配每人最佳传球弧线 ap（短传低平，长传抬弧）</label>
+        <div class="pw" id="pScan"><div class="pb" id="bScan"></div></div>
+        <div id="scanOut"><div class="dg dg-i">已修复 30 次采样误差、固定弧线错判与双读假标 Bug：一键测完每人最佳秒数+最佳弧线，并真实对比「单读」与「双读联动」。</div></div>
+      </div>
+
+      <div class="sec">
+        <div class="st"><span>3. 全战术选型雷达（保留当前定制防线！）</span><button class="purple sm" id="btnFindPB">🧭 扫出我们的王牌战术</button></div>
+        <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="chkMultiD"> 跨 5 种防守综合评测（当前画布防线 + 铁壁/Cover3/双冲传/Cover1；不勾只打当前画布防线）</label>
+        <div class="pw" id="pPB"><div class="pb" id="bPB"></div></div>
+        <div id="pbOut"></div>
+      </div>
+    </div>
+
+    <div class="tc" id="t-roi">
+      <div class="sec">
+        <div class="st">📈 训练性价比测算（两周内练啥涨分最猛？）</div>
+        <div class="tiny" style="margin-bottom:7px">以当前防线和战术最佳目标为基线（N=450，综合过中线、整波TD与失误率），对比<b>可练技术细节</b>与<b>幻想全员纯跑速 +0.4m/s</b>的真实涨幅：</div>
+        <div class="g2">
+          <button class="primary" id="btnOffROI">🏈 测进攻训练性价比</button>
+          <button class="warn" id="btnDefROI">🛡️ 测防守防爆性价比</button>
+        </div>
+        <div class="pw" id="pROI"><div class="pb" id="bROI"></div></div>
+      </div>
+      <div id="roiOut"><div class="dg dg-i">点击上方按钮，自动跑对照模拟生成训练处方。</div></div>
+    </div>
+
+    <div class="tc" id="t-set">
+      <div class="sec">
+        <div class="st"><span>QB 物理与传跑模式（含空气阻力）</span><span class="badge" id="ballFeas">可行</span></div>
+        <div class="g2" style="margin-bottom:6px">
+          <button id="bPass" class="active sm" onclick="setType('pass')">🏈 传球 Pass</button>
+          <button id="bRun" class="sm" onclick="setType('run')">🏃 交递跑球 Run</button>
+        </div>
+        <div class="ctl"><label><span>当前演示一读目标</span><span class="val" id="vTgt">WR2</span></label><select id="sTgt"></select></div>
+        <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="chkDual"> 启用演示「一读受威胁→自动转二读」(<span id="lblSec">RB</span>)</label>
+        <div class="ctl"><label><span>当前出手/交递时机</span><span class="val" id="vTT">1.80s</span></label><input type="range" id="rTT" min="0.4" max="4.0" step="0.05" value="1.8"></div>
+        <div class="ctl"><label><span>我的出手球速</span><span class="val" id="vQbS">21.6 m/s</span></label><input type="range" id="rQbS" min="13.5" max="26.0" step="0.1" value="21.6"></div>
+        <div class="ctl"><label><span>弧线最高高度</span><span class="val" id="vAp">2.8m</span></label><input type="range" id="rAp" min="2.0" max="9.0" step="0.1" value="2.8"></div>
+        <div class="ctl"><label><span>无干扰基础接传成功率</span><span class="val" id="vAcc">78%</span></label><input type="range" id="rAcc" min="35" max="98" step="1" value="78"></div>
+        <div class="tiny" id="ballHint">—</div>
+      </div>
+
+      <div class="sec">
+        <div class="st">残酷现实参数 & 小足球场尺寸</div>
+        <div class="ctl"><label><span>防守读 QB 眼神提前量</span><span class="val" id="vEye">0.30s</span></label><input type="range" id="rEye" min="0" max="0.6" step="0.05" value="0.30"></div>
+        <div class="ctl"><label><span>传球落点随机偏差(@20码)</span><span class="val" id="vSpr">1.0m</span></label><input type="range" id="rSpr" min="0" max="2.5" step="0.1" value="1.0"></div>
+        <label class="chk"><input type="checkbox" id="cPress" checked> 冲传压迫掉速掉准（冲传手 &lt;3.8m）</label>
+        <label class="chk"><input type="checkbox" id="cGeo" checked> 拔旗几何修正（仅当拔旗率 &lt;100% 时生效）</label>
+        <div class="ctl" style="margin-top:7px"><label><span>启球线 LOS (中线30码)</span><span class="val" id="vLos">20码</span></label><input type="range" id="rLos" min="5" max="54" step="1" value="20"></div>
+        <div class="ctl"><label><span>场地宽(足球大禁区宽)</span><span class="val" id="vW">30码</span></label><input type="range" id="rW" min="20" max="44" step="1" value="30"></div>
+        <div class="ctl"><label><span>端区深(足球大禁区深)</span><span class="val" id="vEz">12码</span></label><input type="range" id="rEz" min="8" max="18" step="1" value="12"></div>
+      </div>
+    </div>
+
+    <div class="tc" id="t-ros">
+      <div class="sec">
+        <div class="st"><span>点击选人（体能本地自动保存）</span><button class="sm" id="btnRstStat">重置默认体能</button></div>
+        <button class="warn sm" id="btnPresetMatchup" style="width:100%;margin-bottom:6px">⚡ 一键设：我方慢新(50m 8s) vs 满配强敌(50m 6s / 100%拔旗)</button>
+        <div class="tiny">我方 (蓝)</div><div class="pills" id="offP"></div>
+        <div class="tiny">对手防守 (红/紫/粉/青/橙)</div><div class="pills" id="defP"></div>
+      </div>
+      <div class="sec">
+        <div class="st"><span id="iName">WR2</span><span class="badge" id="iSide">OFF</span></div>
+        <div id="defBox" style="display:none;margin-bottom:7px">
+          <div class="ctl"><label><span>防守职责(7种模式)</span></label>
+            <select id="sRole">
+              <option value="man">盯人 (Man)</option><option value="zone">区域 (Zone)</option>
+              <option value="match">区域转盯人 (Match)</option><option value="robber">读眼游弋扫荡 (Robber)</option>
+              <option value="contain">锁边防跑 (Contain)</option><option value="blitz">冲传 (Blitz)</option>
+              <option value="custom">手绘防线 (Custom)</option>
+            </select>
+          </div>
+          <div class="ctl" id="bMan"><label><span>盯防对象</span></label><select id="sManT"></select></div>
+          <div class="ctl" id="bLev"><label><span>盯人策略</span></label>
+            <select id="sLev"><option value="neutral">居中</option><option value="press">贴身Press</option><option value="inside">卡内线</option><option value="outside">卡外线</option><option value="deep">防过顶深区</option></select>
+          </div>
+          <div class="ctl" id="bZR" style="display:none"><label><span>防区半径</span><span class="val" id="vZR">8.0码</span></label><input type="range" id="rZR" min="4" max="16" step="0.5" value="8"></div>
+        </div>
+        <div class="ctl"><label><span>最高速度</span><span class="val" id="vSpd">6.9 m/s</span></label><input type="range" id="rSpd" min="4.5" max="9.5" step="0.1" value="6.9"></div>
+        <div class="ctl"><label><span>变向敏捷度</span><span class="val" id="vCod">0.82</span></label><input type="range" id="rCod" min="0.4" max="0.98" step="0.02" value="0.82"></div>
+        <div class="ctl"><label><span>反应延迟</span><span class="val" id="vRea">0.21s</span></label><input type="range" id="rRea" min="0.08" max="0.5" step="0.01" value="0.21"></div>
+        <div class="ctl" id="bFlag"><label><span>基础拔旗成功率</span><span class="val" id="vFlg">70%</span></label><input type="range" id="rFlg" min="20" max="100" step="1" value="70"></div>
+        <div class="g2" style="margin-top:7px">
+          <button class="sm" id="btnSyncTeam">同步属性到同队</button>
+          <button class="sm" onclick="bumpSide('def',0.4)">😈 对面全员+0.4m/s</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const YM=.9144,MY=1/YM,G=9.81,KD=.15,DT=.03,FLEN=60,BLITZ=7,DREACH=2.45,H0=1.85,HC=1.65,FPULL=1.32,MAXT=9,MSTP=306,MENT=16;
+const PN={
+  flood:'🌊 强侧过载',mesh:'✖️ 交叉Mesh',verts:'🚀 四纵深',pa_slant:'🎭 假跑斜线',checkdown:'🩹 破铁壁短拉',sweep:'🏃 边路跑球',
+  y_cross:'✈️ Y-Cross交叉',sail_trips:'⛵ Trips Sail',center_leak_drag:'🎯 中锋Drag',quick_out_smash:'⚡ Quick Smash',stick_quick:'📐 Quick Stick',rb_angle_cross:'🔀 RB Angle'
+};
+const DN={user_custom:'你的定制防线',iron_wall:'7人铁壁',cover3_match:'Cover3转盯',double_blitz:'双冲传',bracket:'双人包夹',cover2:'Cover2',cover1:'Cover1盯人'};
+const C={play:'y_cross',def:'user_custom',w:30,ez:12,los:20,type:'pass',tgt:'C',sec:'RB',secT:1.4,dual:false,tt:1.1,qbS:21.6,ap:2.7,acc:.78,eye:.25,spr:1.0,press:true,geo:true,full:false,mode:'drag',sel:'C',slow:false,autoT:true,autoAp:true};
+let rStats={},cPlays=[],cDefs=[],players=[],sim=null,playing=false,raf=0,lastTs=0,accT=0,busy=false;
+try{
+  rStats=JSON.parse(localStorage.getItem('f7v31_ros')||'{}');
+  cPlays=JSON.parse(localStorage.getItem('f7v31_ply')||'[]');
+  cDefs=JSON.parse(localStorage.getItem('f7v31_def')||'[]');
+  const sq=localStorage.getItem('f7v31_qb');if(sq)Object.assign(C,JSON.parse(sq));
+}catch(_){}
+
+const hX=new Float32Array(MSTP*MENT),hY=new Float32Array(MSTP*MENT),hVx=new Float32Array(MSTP*MENT),hVy=new Float32Array(MSTP*MENT);
+const hBS=new Uint8Array(MSTP),hCar=new Int8Array(MSTP),hBTx=new Float32Array(MSTP),hBTy=new Float32Array(MSTP);
+const cv=document.getElementById('fieldCanvas'),ctx=cv.getContext('2d');
+let V={minY:9,maxY:72,pp:12,ox:28,oy:18,cw:540,ch:680},drag=null;
+
+const $=id=>document.getElementById(id),cx=x=>Math.max(1,Math.min(C.w-1,x)),cy=y=>Math.max(-C.ez+1,Math.min(FLEN+C.ez-1,y));
+const sprint30=v=>{const d=30*YM,ta=v/6.5,da=.5*6.5*ta*ta;return da>=d?Math.sqrt(2*d/6.5):ta+(d-da)/v;};
+const zD=(vz,t)=>H0+(vz/KD+G/(KD*KD))*(1-Math.exp(-KD*t))-(G/KD)*t;
+const apD=vz=>H0+vz/KD-(G/(KD*KD))*Math.log(1+KD*vz/G);
+function tFromVz(vz){let lo=Math.log(1+KD*vz/G)/KD,hi=lo+6;for(let i=0;i<14;i++){const m=(lo+hi)*.5;zD(vz,m)>HC?lo=m:hi=m;}return (lo+hi)*.5;}
+function vzFromAp(ap){const t=Math.max(H0+.08,ap);let lo=.2,hi=30;for(let i=0;i<14;i++){const m=(lo+hi)*.5;apD(m)<t?lo=m:hi=m;}return (lo+hi)*.5;}
+function maxRngYd(v){let b=0;for(let d=26;d<=44;d+=3){const a=d*Math.PI/180,T=tFromVz(v*Math.sin(a)),r=(v*Math.cos(a)/KD)*(1-Math.exp(-KD*T));if(r>b)b=r;}return b*MY;}
+function solveBall(x0,y0,tx,ty,vMax,ap){
+  const dist=Math.hypot((tx-x0)*YM,(ty-y0)*YM);
+  if(dist<.4)return{ok:true,T:.15,vz:.6,ap:H0+.1,vReq:3,dM:dist,ax:tx,ay:ty};
+  const vz=vzFromAp(ap),T=tFromVz(vz),vx=(dist*KD)/Math.max(1e-4,1-Math.exp(-KD*T)),vReq=Math.hypot(vx,vz);
+  if(vReq<=vMax)return{ok:true,T,vz,ap,vReq,dM:dist,ax:tx,ay:ty};
+  let mR=0,mS=null,bf=null,be=1e9,pd=0;
+  for(let dg=6;dg<=64;dg+=2){
+    const a=dg*Math.PI/180,vx2=vMax*Math.cos(a),vz2=vMax*Math.sin(a),T2=tFromVz(vz2),d2=(vx2/KD)*(1-Math.exp(-KD*T2)),a2=apD(vz2);
+    if(d2>mR){mR=d2;mS={T:T2,vz:vz2,ap:a2};}
+    if((pd<=dist&&d2>=dist)||(pd>=dist&&d2<=dist)){const e=Math.abs(a2-ap);if(e<be){be=e;bf={T:T2,vz:vz2,ap:a2};}}
+    pd=d2;
+  }
+  if(dist>mR*.99||!bf){const r=Math.min(1,mR*.98/dist);return{ok:false,why:'range',T:mS.T,vz:mS.vz,ap:mS.ap,vReq,dM:dist,ax:x0+(tx-x0)*r,ay:y0+(ty-y0)*r};}
+  return{ok:false,why:'loft',T:bf.T,vz:bf.vz,ap:bf.ap,vReq,dM:dist,ax:tx,ay:ty};
+}
+
+function saveStats(){
+  for(const p of players)rStats[p.id]={s:p.maxSpeed,c:p.cod,r:p.react,f:p.flag};
+  try{localStorage.setItem('f7v31_ros',JSON.stringify(rStats));localStorage.setItem('f7v31_qb',JSON.stringify({qbS:C.qbS,acc:C.acc,eye:C.eye,spr:C.spr,w:C.w,ez:C.ez,ap:C.ap}));}catch(_){}
+}
+const DEF_ST={QB:[6.2,.76,.22,.65],C:[6.68,.62,.28,.65],RB:[6.68,.62,.28,.65],WR1:[6.68,.62,.28,.65],WR2:[6.68,.62,.28,.65],WR3:[6.68,.62,.28,.65],WR4:[6.68,.62,.28,.65]};
+function mkP(id,side,x,y,o={}){
+  const s=rStats[id],d=DEF_ST[id]||[9.0,.90,.12,.90];
+  return{id,side,x:cx(x),y:cy(y),maxSpeed:s?s.s:(o.s??d[0]),accel:6.5,cod:s?s.c:(o.c??d[1]),react:s?s.r:(o.r??d[2]),flag:s?s.f:(o.f??d[3]),
+    route:(o.rt||[]).map(pt=>({x:cx(pt[0]),y:cy(pt[1])})),role:o.role||'man',mt:o.mt||'WR1',lev:o.lev||'neutral',zx:cx(o.zx??x),zy:cy(o.zy??(y+4)),zr:o.zr??8};
+}
+
+function getOffData(k,W,L){
+  const m=W/2,R=W-2.2,RS=W-7.5,LS=7.5,LL=2.2;
+  const P={
+    flood:{t:'pass',tg:'WR2',tt:1.8,ap:3.5,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m-3,L+3.5],[m-7,L+5]]],['RB',m+2.8,L-4.2,[[W-4,L+1],[R,L+5.5]]],['WR1',R,L-.5,[[R,L+12],[R,L+25]]],['WR2',RS,L-1,[[RS,L+9.5],[R,L+13.5]]],['WR3',LS,L-1,[[LS,L+7],[m+2,L+15]]],['WR4',LL,L-.5,[[LL,L+9],[7,L+15]]]]},
+    mesh:{t:'pass',tg:'WR2',tt:1.65,ap:2.7,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m,L+8.5],[m-3,L+12]]],['RB',m-3,L-4.2,[[3.5,L+1.5],[2.5,L+9]]],['WR1',R,L-.5,[[R,L+11],[W-6,L+20]]],['WR2',RS,L-1,[[RS,L+4.8],[6,L+6.2],[2.5,L+11]]],['WR3',LS,L-1,[[LS,L+5.8],[W-5,L+7.2],[W-2.5,L+12]]],['WR4',LL,L-.5,[[LL,L+11],[6.5,L+20]]]]},
+    verts:{t:'pass',tg:'WR2',tt:2.05,ap:5.0,a:[['QB',m,L-5,[]],['C',m,L-.3,[[m,L+5],[m+4.5,L+6]]],['RB',m-3,L-4.5,[[m-5,L+2],[3.5,L+5]]],['WR1',R,L-.5,[[R,L+28]]],['WR2',W-8.5,L-1,[[W-8.5,L+10],[W-6.8,L+26]]],['WR3',8.5,L-1,[[8.5,L+10],[6.8,L+26]]],['WR4',LL,L-.5,[[LL,L+28]]]]},
+    pa_slant:{t:'pass',tg:'WR1',tt:1.4,ap:2.6,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m-2,L+5],[m-7,L+8]]],['RB',m-2.5,L-4.8,[[m+2,L-3.2],[W-3.5,L+2.5]]],['WR1',R,L-.5,[[R,L+4.8],[m+1,L+10.5],[m-4,L+17]]],['WR2',RS,L-1,[[RS,L+9],[R,L+15]]],['WR3',LS,L-1,[[LS,L+8],[2.5,L+8.5]]],['WR4',LL,L-.5,[[LL,L+5.5],[m-2.5,L+11.5]]]]},
+    checkdown:{t:'pass',tg:'RB',tt:1.2,ap:2.5,a:[['QB',m,L-4.2,[]],['C',m,L-.3,[[m,L+6.5],[m-3.5,L+5.2]]],['RB',m+2.8,L-4,[[W-4.2,L+1],[R,L+5],[R,L+16]]],['WR1',R,L-.5,[[R,L+16]]],['WR2',RS,L-1,[[RS,L+8.5],[W-9.5,L+7]]],['WR3',LS,L-1,[[LS,L+8.5],[LL,L+11]]],['WR4',LL,L-.5,[[LL,L+16]]]]},
+    sweep:{t:'run',tg:'RB',tt:.7,ap:2.6,a:[['QB',m,L-3.8,[]],['C',m,L-.3,[[m-4,L+7],[5,L+11]]],['RB',m-3,L-4.6,[[m+1.5,L-3.4],[W-5.2,L-1.2],[W-2.4,L+6],[W-3,L+22]]],['WR1',R,L-.5,[[W-6.5,L+8],[m-1,L+15]]],['WR2',RS,L-1,[[m,L+9],[6,L+15]]],['WR3',LS,L-1,[[LS,L+12]]],['WR4',LL,L-.5,[[LL,L+18]]]]},
+    // New 12/6 High-Efficiency Online Playbook Concepts
+    y_cross:{t:'pass',tg:'C',tt:1.10,ap:2.6,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m,L+5.0]]],['RB',m+2.8,L-4.2,[[W-4.0,L+1.2],[R,L+4.5]]],['WR1',R,L-.5,[[R,L+18.0]]],['WR2',RS,L-1.0,[[RS,L+3.0],[m-3.0,L+4.2],[LL+1.5,L+5.5]]],['WR3',LS,L-1.0,[[LS,L+7.5],[m+3.0,L+11.5],[R-1.5,L+15.0]]],['WR4',LL,L-.5,[[LL,L+9.0],[LL+1.5,L+8.5]]]]},
+    sail_trips:{t:'pass',tg:'C',tt:1.10,ap:2.6,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m-3.0,L+4.0],[LS,L+5.5]]],['RB',m+2.8,L-4.2,[[W-4.0,L+1.2],[R,L+3.5]]],['WR1',R,L-.5,[[R,L+18.0]]],['WR2',W-5.5,L-1.0,[[W-5.5,L+9.0],[R,L+12.0]]],['WR3',W-9.0,L-1.0,[[W-9.0,L+15.0]]],['WR4',LL,L-.5,[[LL,L+3.0],[m+2.0,L+4.5],[W-5.0,L+6.0]]]]},
+    center_leak_drag:{t:'pass',tg:'C',tt:1.05,ap:2.4,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m+3.5,L+2.5],[RS,L+4.0],[R-1.5,L+5.0]]],['RB',m-2.8,L-4.2,[[4.5,L+1.5],[LL,L+4.5]]],['WR1',R,L-.5,[[R,L+18.0]]],['WR2',RS,L-1.0,[[RS,L+16.0]]],['WR3',LS,L-1.0,[[LS,L+16.0]]],['WR4',LL,L-.5,[[LL,L+4.5],[m,L+6.0],[R-2.0,L+7.5]]]]},
+    quick_out_smash:{t:'pass',tg:'C',tt:1.05,ap:2.5,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m,L+4.5]]],['RB',m-2.5,L-4.2,[[4.5,L+1.5],[LL,L+4.5]]],['WR1',R,L-.5,[[R,L+4.5],[W-1.2,L+5.0]]],['WR2',RS,L-1.0,[[RS,L+8.0],[R,L+13.0]]],['WR3',LS,L-1.0,[[LS,L+8.0],[LL,L+13.0]]],['WR4',LL,L-.5,[[LL,L+4.5],[1.2,L+5.0]]]]},
+    stick_quick:{t:'pass',tg:'WR2',tt:1.05,ap:2.5,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m-1.5,L+4.5]]],['RB',m+2.8,L-4.2,[[W-4.0,L+1.2],[R,L+3.5]]],['WR1',R,L-.5,[[R,L+16.0]]],['WR2',RS,L-1.0,[[RS,L+5.5],[RS+1.2,L+5.5]]],['WR3',LS,L-1.0,[[LS,L+4.5],[m-1.0,L+9.0]]],['WR4',LL,L-.5,[[LL,L+5.0]]]]},
+    rb_angle_cross:{t:'pass',tg:'RB',tt:1.30,ap:2.6,a:[['QB',m,L-4.5,[]],['C',m,L-.3,[[m-4.0,L+3.5],[LL+2.0,L+5.5]]],['RB',m+2.5,L-4.5,[[m+6.5,L+1.5],[m+6.5,L+3.5],[m,L+7.5]]],['WR1',R,L-.5,[[R,L+18.0]]],['WR2',RS,L-1.0,[[RS,L+4.0],[m-3.0,L+5.5],[3.5,L+8.0]]],['WR3',LS,L-1.0,[[LS,L+16.0]]],['WR4',LL,L-.5,[[LL,L+18.0]]]]}
+  }[k];
+  if(P)return{type:P.t,tgt:P.tg,tt:P.tt,ap:P.ap,offs:P.a.map(q=>mkP(q[0],'off',q[1],q[2],{rt:q[3]}))};
+  const cp=cPlays.find(x=>x.key===k);if(!cp)return null;
+  const dL=L-cp.baseLos;
+  return{type:cp.type,tgt:cp.tgt,tt:cp.tt,ap:cp.ap,offs:cp.offs.map(o=>mkP(o.id,'off',o.x,o.y+dL,{rt:o.rt.map(pt=>[pt[0],pt[1]+dL])}))};
+}
+
+function getDefData(k,W,L,offs){
+  const m=W/2,b=L+BLITZ;
+  if(k==='user_custom')return[
+    mkP('RUSH','def',m,b,{role:'blitz',s:9.0,c:.85,r:.12,f:.85}),
+    mkP('CON1','def',W-4.5,L+4.5,{role:'man',mt:'WR1',lev:'deep',s:9.0,c:.98,r:.08,f:.95}),
+    mkP('ROB','def',m+3.8,L+4.5,{role:'zone',zx:m+3.8,zy:L+6.5,zr:8.5,s:9.0,c:.98,r:.08,f:.95}),
+    mkP('CON2','def',7.5,L+5.0,{role:'match',zx:4.5,zy:L+6.0,zr:7.5,s:9.0,c:.98,r:.08,f:.95}),
+    mkP('CB1','def',W-3.0,L+9.5,{role:'contain',zx:W-2.0,zy:L+9.5,zr:10.0,s:9.0,c:.95,r:.10,f:.90}),
+    mkP('FS','def',m+.5,L+16.8,{role:'robber',zx:m+2.5,zy:L+14.0,zr:11.0,s:9.0,c:.98,r:.08,f:.95}),
+    mkP('CB2','def',2.5,L+12.0,{role:'robber',zx:4.5,zy:L+17.0,zr:10.0,s:9.0,c:.95,r:.10,f:.90})
+  ];
+  if(k==='iron_wall')return[
+    mkP('ROB','def',m,L+6.5,{role:'robber',zx:m,zy:L+8,zr:8.5,r:.19}),
+    mkP('CON1','def',W-3.2,L+3.5,{role:'contain',zx:W-3.5,zy:L+4.5,zr:6.5}),
+    mkP('CON2','def',3.2,L+3.5,{role:'contain',zx:3.5,zy:L+4.5,zr:6.5}),
+    mkP('LB1','def',W-8,L+8,{role:'match',zx:W-7.5,zy:L+10,zr:8}),
+    mkP('LB2','def',8,L+8,{role:'match',zx:7.5,zy:L+10,zr:8}),
+    mkP('SS','def',W*.72,L+15.5,{role:'match',zx:W*.74,zy:L+18,zr:11}),
+    mkP('FS','def',W*.28,L+15.5,{role:'match',zx:W*.26,zy:L+18,zr:11})
+  ];
+  if(k==='cover3_match')return[
+    mkP('RUSH','def',m,b,{role:'blitz',r:.18}),
+    mkP('CON1','def',W-4,L+4.5,{role:'contain',zx:W-4,zy:L+6,zr:7.5}),
+    mkP('ROB','def',m,L+7.5,{role:'robber',zx:m,zy:L+9,zr:8.5}),
+    mkP('CON2','def',4,L+4.5,{role:'contain',zx:4,zy:L+6,zr:7.5}),
+    mkP('CB1','def',W-3.5,L+12.5,{role:'match',zx:W-4.2,zy:L+17,zr:10}),
+    mkP('FS','def',m,L+15.5,{role:'zone',zx:m,zy:L+19.5,zr:11}),
+    mkP('CB2','def',3.5,L+12.5,{role:'match',zx:4.2,zy:L+17,zr:10})
+  ];
+  if(k==='double_blitz')return[
+    mkP('RSH1','def',m+3,b,{role:'blitz',r:.17}),mkP('RSH2','def',m-3,b,{role:'blitz',r:.17}),
+    mkP('CB1','def',W-2.5,L+2.5,{role:'man',mt:'WR1',lev:'press'}),mkP('NB1','def',W-7.5,L+3.5,{role:'man',mt:'WR2',lev:'inside'}),
+    mkP('NB2','def',7.5,L+3.5,{role:'man',mt:'WR3',lev:'inside'}),mkP('CB2','def',2.5,L+2.5,{role:'man',mt:'WR4',lev:'press'}),
+    mkP('FS','def',m,L+14,{role:'robber',zx:m,zy:L+14.5,zr:12})
+  ];
+  if(k==='bracket'){
+    const t=C.tgt||'WR2',to=offs.find(o=>o.id===t)||{x:W-7.5};
+    return[
+      mkP('RUSH','def',m,b,{role:'blitz'}),mkP('BRK1','def',to.x,L+2.5,{role:'man',mt:t,lev:'inside'}),
+      mkP('BRK2','def',to.x,L+12.5,{role:'man',mt:t,lev:'deep'}),mkP('CON1','def',W-3,L+5.5,{role:'zone',zx:W-4,zy:L+8.5,zr:8.5}),
+      mkP('ROB','def',m,L+7.5,{role:'robber',zx:m,zy:L+9,zr:8.5}),mkP('CB2','def',4,L+6,{role:'match',zx:5,zy:L+10,zr:9}),
+      mkP('FS','def',W*.35,L+16,{role:'zone',zx:W*.35,zy:L+19,zr:12})
+    ];
+  }
+  if(k==='cover2')return[
+    mkP('RUSH','def',m,b,{role:'blitz'}),mkP('CON1','def',W-3.2,L+4.5,{role:'contain',zx:W-4,zy:L+6.5,zr:7.5}),
+    mkP('CON2','def',3.2,L+4.5,{role:'contain',zx:4,zy:L+6.5,zr:7.5}),mkP('LB1','def',m+4,L+7,{role:'zone',zx:m+4.5,zy:L+9,zr:8}),
+    mkP('ROB','def',m-3.5,L+7,{role:'robber',zx:m-3,zy:L+9,zr:8.5}),mkP('SS','def',W*.72,L+14.5,{role:'zone',zx:W*.73,zy:L+18,zr:11.5}),
+    mkP('FS','def',W*.28,L+14.5,{role:'zone',zx:W*.27,zy:L+18,zr:11.5})
+  ];
+  if(k==='cover1')return[
+    mkP('RUSH','def',m,b,{role:'blitz'}),mkP('CB1','def',W-2.5,L+3.5,{role:'man',mt:'WR1',lev:'outside'}),
+    mkP('NB','def',W-7.5,L+4,{role:'man',mt:'WR2',lev:'inside'}),mkP('LB1','def',m+2.5,L+5,{role:'man',mt:'RB'}),
+    mkP('CB3','def',2.5,L+3.5,{role:'man',mt:'WR4',lev:'outside'}),mkP('CB2','def',7.5,L+4,{role:'man',mt:'WR3',lev:'inside'}),
+    mkP('FS','def',m,L+15,{role:'robber',zx:m,zy:L+16,zr:12})
+  ];
+  const cd=cDefs.find(x=>x.key===k);if(!cd)return getDefData('iron_wall',W,L,offs);
+  const dL=L-cd.baseLos,rW=W/cd.baseW;
+  return cd.defs.map(d=>mkP(d.id,'def',d.x*rW,d.y+dL,{role:d.role,mt:d.mt,lev:d.lev,zx:d.zx*rW,zy:d.zy+dL,zr:d.zr,rt:(d.rt||[]).map(pt=>[pt[0]*rW,pt[1]+dL])}));
+}
+
+function loadOff(k){
+  stopSim();saveStats();
+  const d=getOffData(k,C.w,C.los);if(!d)return;
+  const defs=players.filter(p=>p.side==='def');
+  C.play=k;C.type=d.type;C.tgt=d.tgt;C.tt=d.tt;C.ap=d.ap;C.dual=false;
+  players=[...d.offs,...(defs.length?defs:getDefData(C.def,C.w,C.los,d.offs))];
+  syncUI();render();
+}
+function loadDef(k){
+  stopSim();saveStats();C.def=k;
+  const offs=players.filter(p=>p.side==='off');
+  players=[...offs,...getDefData(k,C.w,C.los,offs)];
+  syncUI();render();
+}
+window.loadOff=loadOff;window.loadDef=loadDef;
+window.setType=t=>{stopSim();C.type=t;if(t==='run'){C.tgt='RB';C.tt=Math.min(C.tt,.8);C.dual=false;}syncUI();render();};
+window.bumpSide=(side,dv)=>{stopSim();for(const p of players)if(p.side===side)p.maxSpeed=Math.max(4.5,Math.min(9.5,+(p.maxSpeed+dv).toFixed(1)));saveStats();syncUI();render();};
+
+// ===================== ZERO-GC PHYSICS ENGINE (v3.1 FIXED) =====================
+function routeContinuesUpfield(rt,sy){
+  if(!rt||!rt.length)return false;
+  const last=rt[rt.length-1],prev=rt.length>=2?rt[rt.length-2]:{x:last.x,y:sy};
+  const dx=last.x-prev.x,dy=last.y-prev.y;
+  return dy>Math.abs(dx)*.75&&(last.y-sy)>10*YM;
+}
+function steer(vx,vy,dx,dy,ms,ac,cod){
+  const d=Math.hypot(dx,dy);
+  if(d<.05){const sp=Math.hypot(vx,vy),ns=Math.max(0,sp-ac*1.6*DT);return sp>1e-4?[vx/sp*ns,vy/sp*ns]:[0,0];}
+  const ux=dx/d,uy=dy/d,dvx=ux*ms-vx,dvy=uy*ms-vy,dv=Math.hypot(dvx,dvy),sp=Math.hypot(vx,vy);
+  let md=ac*DT;if(sp>1&&(vx*ux+vy*uy)/sp<.7)md=ac*(.55+.95*cod)*DT;
+  let nvx=dv<=md?ux*ms:vx+dvx/dv*md,nvy=dv<=md?uy*ms:vy+dvy/dv*md,ns=Math.hypot(nvx,nvy);
+  if(ns>ms){nvx=nvx/ns*ms;nvy=nvy/ns*ms;}return[nvx,nvy];
+}
+function stepWP(e,fwM,up){
+  const r=e.rt;
+  if(e.wi<r.length&&Math.hypot(r[e.wi].x-e.x,r[e.wi].y-e.y)<.58){
+    const ps=Math.hypot(e.vx,e.vy);e.wi++;
+    if(e.wi<r.length&&ps>.5){
+      const nx=r[e.wi].x-e.x,ny=r[e.wi].y-e.y,nd=Math.hypot(nx,ny);
+      if(nd>.01){const dot=Math.max(-1,Math.min(1,(e.vx*nx+e.vy*ny)/(ps*nd))),kp=Math.max(.1,1-(1-e.cod)*(Math.acos(dot)/Math.PI)-.52*(1-dot)*.5);e.vx=nx/nd*ps*kp;e.vy=ny/nd*ps*kp;}
+    }
+  }
+  let tx,ty;
+  if(e.wi<r.length){tx=r[e.wi].x;ty=r[e.wi].y;}
+  else if(up&&e.cont){tx=Math.max(1.2,Math.min(fwM-1.2,e.x));ty=e.y+10;}
+  else if(r.length){const lst=r[r.length-1];tx=lst.x;ty=lst.y;}
+  else{tx=e.x;ty=e.y;}
+  const[nvx,nvy]=steer(e.vx,e.vy,tx-e.x,ty-e.y,e.ms,e.ac,e.cod);
+  e.vx=nvx;e.vy=nvy;e.x+=nvx*DT;e.y+=nvy*DT;
+}
+function predPos(p,t,codOvr=null){
+  const rt=p.route.map(q=>({x:q.x*YM,y:q.y*YM})),sy=p.y*YM;
+  const e={x:p.x*YM,y:sy,vx:0,vy:0,wi:0,ms:p.maxSpeed,ac:p.accel,cod:codOvr??p.cod,rt,cont:routeContinuesUpfield(rt,sy)};
+  const st=Math.max(0,Math.round(t/DT)),fw=C.w*YM;
+  for(let i=0;i<st;i++)stepWP(e,fw,true);return{x:e.x*MY,y:e.y*MY};
+}
+function rG(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185*v);}
+
+function mkSim(o={}){
+  const idMap={};players.forEach((p,i)=>idMap[p.id]=i);
+  const ents=players.map((p,i)=>{
+    const io=p.side==='off';
+    let ms=p.maxSpeed+(io?(o.oSpd||0):(o.dSpd||0)),cod=Math.min(.97,p.cod+(io?(o.oCod||0):0));
+    let rea=Math.max(.07,p.react+(io?0:(o.dRea||0))),flg=Math.min(1.0,p.flag+(io?0:(o.dFlg||0)));
+    if(o.jit!==false){ms=Math.max(4,ms*(1+rG()*.04));rea=Math.max(.07,rea+rG()*.028);}
+    const rt=p.route.map(q=>({x:q.x*YM,y:q.y*YM})),sy=p.y*YM;
+    return{i,id:p.id,io,x:p.x*YM,y:sy,vx:0,vy:0,ms,ac:p.accel,cod,rea,flg,rt,wi:0,cont:io?routeContinuesUpfield(rt,sy):false,
+      sd:(io&&p.id!=='QB'&&o.jit!==false)?Math.random()*(o.sync?.04:.14):0,
+      role:p.role,mtI:idMap[p.mt]??-1,lev:p.lev,zx:p.zx*YM,zy:p.zy*YM,zr:p.zr*YM,mI:-1,cd:0,stg:0,tip:false};
+  });
+  const qbI=idMap.QB??0,tgI=idMap[o.tgt??C.tgt]??1,secI=(o.sec&&idMap[o.sec]!=null)?idMap[o.sec]:-1;
+  return{
+    hl:!!o.hl,type:o.type??C.type,qbI,tgI,secI,dual:!!o.dual,switched:false,
+    tt:o.tt??C.tt,secT:o.secT??((o.tt??C.tt)+.32),
+    qbS:o.qbS??C.qbS,ap:o.ap??C.ap,
+    eye:o.eye??C.eye,acc:o.acc??C.acc,spr:o.spr??C.spr,pSc:o.pSc??(C.press?1:0),oCod:o.oCod||0,
+    t:0,step:0,done:false,out:null,txt:'',yds:0,cYds:null,ents,evs:[],
+    b:{st:0,car:qbI,x:ents[qbI].x,y:ents[qbI].y,z:H0,sx:0,sy:0,tx:0,ty:0,T:0,el:0,vz:0,eAcc:o.acc??C.acc}
+  };
+}
+
+function recSnap(s){
+  const st=Math.min(MSTP-1,s.step),b=st*MENT,es=s.ents;
+  for(let i=0;i<es.length;i++){hX[b+i]=es[i].x;hY[b+i]=es[i].y;hVx[b+i]=es[i].vx;hVy[b+i]=es[i].vy;}
+  hBS[st]=s.b.st;hCar[st]=s.b.car;hBTx[st]=s.b.tx;hBTy[st]=s.b.ty;
+}
+
+function launchPass(s,targetIdx){
+  const es=s.ents,qb=es[s.qbI],te=es[targetIdx];
+  let mRD=99;for(let i=0;i<es.length;i++)if(!es[i].io)mRD=Math.min(mRD,Math.hypot(es[i].x-qb.x,es[i].y-qb.y));
+  const pr=(s.pSc>0&&mRD<3.8)?Math.min(1,(3.8-mRD)/2.6)*s.pSc:0;
+  const eV=s.qbS*(1-.18*pr),eA=s.acc*(1-.36*pr),pT=players[targetIdx],cO=Math.min(.97,pT.cod+s.oCod);
+  let pd={x:te.x*MY,y:te.y*MY},sol=solveBall(qb.x*MY,qb.y*MY,pd.x,pd.y,eV,s.ap);
+  for(let k=0;k<2;k++){pd=predPos(pT,s.t+sol.T,cO);sol=solveBall(qb.x*MY,qb.y*MY,pd.x,pd.y,eV,s.ap);}
+  const sig=s.spr*Math.max(.35,sol.dM/(20*YM))*(1+.85*pr),ex=sig>.01?rG()*sig*.72:0,ey=sig>.01?rG()*sig*.72:0;
+  s.b.st=1;s.b.car=-1;s.b.sx=qb.x;s.b.sy=qb.y;s.b.x=qb.x;s.b.y=qb.y;s.b.z=H0;
+  s.b.tx=sol.ax*YM+ex;s.b.ty=sol.ay*YM+ey;s.b.T=Math.max(.14,sol.T);s.b.el=0;s.b.vz=sol.vz;s.b.eAcc=eA;
+  s.tgI=targetIdx;
+  if(!s.hl)s.evs.push({x:qb.x,y:qb.y,t:(s.switched?'转二读→':'')+te.id+(pr>.3?'(受压)':''),c:s.switched?'#38bdf8':'#facc15',l:1.4});
+}
+
+function stepSim(s){
+  if(s.done)return;if(s.step===0)recSnap(s);
+  const fw=C.w*YM,gy=FLEN*YM,ly=C.los*YM,es=s.ents,n=es.length,qb=es[s.qbI],te=es[s.tgI];
+
+  // 1. Throw / Improved Dual-Read Progression
+  if(s.b.st===0&&s.b.car===s.qbI){
+    if(s.type==='run'&&s.t>=s.tt){
+      s.b.car=s.tgI;s.b.x=te.x;s.b.y=te.y;s.b.z=1.2;
+      if(!s.hl)s.evs.push({x:te.x,y:te.y,t:'交递 '+te.id,c:'#38bdf8',l:1.2});
+    }else if(s.type==='pass'){
+      if(!s.switched&&s.t>=s.tt){
+        if(s.dual&&s.secI>=0&&s.secI!==s.tgI){
+          const fx=te.x+te.vx*.45,fy=te.y+te.vy*.45;
+          let locked=false;
+          for(let i=0;i<n;i++){
+            const d=es[i];if(d.io)continue;
+            const curD=Math.hypot(d.x-te.x,d.y-te.y);
+            const futD=Math.hypot((d.x+d.vx*.35)-fx,(d.y+d.vy*.35)-fy);
+            if((curD<1.65&&d.y>=te.y-.65)||curD<1.15||futD<2.05){locked=true;break;}
+          }
+          if(locked){
+            s.switched=true;
+            s.secT=Math.max(s.t+.24,Math.min(s.secT,s.t+.45));
+            if(!s.hl)s.evs.push({x:qb.x,y:qb.y,t:te.id+'受阻→看二读'+es[s.secI].id,c:'#38bdf8',l:1.1});
+          }else launchPass(s,s.tgI);
+        }else launchPass(s,s.tgI);
+      }else if(s.switched&&s.t>=s.secT)launchPass(s,s.secI);
+    }
+  }
+
+  // 2. Offense
+  for(let i=0;i<n;i++){
+    const e=es[i];if(!e.io)continue;
+    if(i===s.qbI){
+      if(s.type==='run'&&s.b.st===0&&s.b.car===s.qbI){const[vx,vy]=steer(e.vx,e.vy,te.x-e.x,te.y-e.y,e.ms*.68,e.ac,e.cod);e.vx=vx;e.vy=vy;e.x+=vx*DT;e.y+=vy*DT;}
+      else if(s.b.st===0&&s.b.car===s.qbI&&e.y>(C.los-5.2)*YM){e.vy=-2.2;e.y+=e.vy*DT;}
+      else{e.vx*=.82;e.vy*=.82;}
+      continue;
+    }
+    if(s.t<e.sd)continue;
+    if(s.b.st===0&&s.b.car===i){
+      if(s.type==='run'&&e.wi<e.rt.length)stepWP(e,fw,true);
+      else{
+        let gx=0,gy2=10;
+        for(let j=0;j<n;j++){const d=es[j];if(d.io)continue;const dx=e.x-d.x,dy=e.y-d.y,ds=Math.hypot(dx,dy);if(ds<4.5&&d.y>=e.y-1.2)gx+=(dx>=0?1:-1)*((4.5-ds)/4.5)*5;}
+        if(e.x<2.2)gx+=(2.2-e.x)*3.5;if(e.x>fw-2.2)gx-=(e.x-(fw-2.2))*3.5;
+        const[vx,vy]=steer(e.vx,e.vy,gx,gy2,e.ms,e.ac,e.cod);e.vx=vx;e.vy=vy;e.x+=vx*DT;e.y+=vy*DT;
+      }
+    }else if(s.b.st===1&&i===s.tgI&&s.b.el>=e.rea*.85){
+      const[vx,vy]=steer(e.vx,e.vy,s.b.tx-e.x,s.b.ty-e.y,e.ms,e.ac,e.cod);e.vx=vx;e.vy=vy;e.x+=vx*DT;e.y+=vy*DT;
+    }else stepWP(e,fw,true);
+  }
+
+  // 3. Defense (v3.1 Fixed AI)
+  const lookIdx=s.switched?s.secI:s.tgI;
+  const lookTime=s.switched?s.secT:s.tt;
+  const eyeOn=(s.type==='pass'&&s.eye>.01&&s.b.st===0&&s.b.car===s.qbI&&s.t>=Math.max(.42,lookTime-s.eye));
+  for(let i=0;i<n;i++){
+    const d=es[i];if(d.io)continue;
+    if(d.cd>0)d.cd-=DT;
+    if(d.stg>0){d.stg-=DT;d.vx*=.85;d.vy*=.85;d.x+=d.vx*DT;d.y+=d.vy*DT;continue;}
+    const ps=Math.max(0,s.step-Math.max(0,Math.round(d.rea/DT))),bs=ps*MENT,pbs=hBS[ps],pcr=hCar[ps];
+    let gx=d.x,gy2=d.y,sc=d.ms,cust=false;
+    if(pbs===1){gx=hBTx[ps];gy2=hBTy[ps];}
+    else if(pbs===0&&pcr>=0&&pcr!==s.qbI){
+      const cx2=hX[bs+pcr],cy2=hY[bs+pcr],cvx=hVx[bs+pcr],cvy=hVy[bs+pcr];
+      if(d.role==='contain'&&d.y>=cy2-1.5){
+        const eX=Math.max(.6,Math.min(fw-.6,cx2+(cx2>fw*.5?1.8:-1.8)));
+        gx=Math.abs(d.x-cx2)<1.8?cx2:eX;gy2=cy2+cvy*.28+.6;
+      }else{const lt=Math.min(.48,Math.hypot(cx2-d.x,cy2-d.y)/(d.ms*1.35));gx=cx2+cvx*lt;gy2=cy2+cvy*lt;}
+    }else if(d.role==='blitz'){gx=hX[bs+s.qbI];gy2=hY[bs+s.qbI];}
+    else if(d.role==='custom'&&d.rt.length){stepWP(d,fw,false);cust=true;}
+    else if(d.role==='man'&&d.mtI>=0){
+      const mx=hX[bs+d.mtI],my=hY[bs+d.mtI],mvx=hVx[bs+d.mtI],mvy=hVy[bs+d.mtI];
+      let lx=0,cyo=1.4;
+      if(d.lev==='press')cyo=.45;
+      else if(d.lev==='deep')cyo=(eyeOn&&lookIdx===d.mtI)?1.1:2.1;
+      else if(d.lev==='inside')lx=mx>fw*.5?-1.15:1.15;
+      else if(d.lev==='outside')lx=mx>fw*.5?1.15:-1.15;
+      gx=mx+mvx*.2+lx;gy2=my+mvy*.2+cyo;if(Math.hypot(gx-d.x,gy2-d.y)<1)sc=d.ms*.65;
+    }else if(d.role==='robber'){
+      const lx=hX[bs+lookIdx],ly2=hY[bs+lookIdx],lvx=hVx[bs+lookIdx],lvy=hVy[bs+lookIdx];
+      if(eyeOn&&Math.hypot(lx-d.zx,ly2-d.zy)<d.zr*1.65){
+        const px=lx+lvx*.55,py=ly2+lvy*.55;gx=hX[bs+s.qbI]*.22+px*.78;gy2=hY[bs+s.qbI]*.22+py*.78;
+      }else if(s.type==='run'&&s.t>=Math.max(.3,s.tt-s.eye*.6)&&Math.hypot(lx-d.zx,ly2-d.zy)<d.zr*1.65){
+        gx=lx+lvx*.3;gy2=ly2+lvy*.3;
+      }else{
+        let bi=-1,bd=d.zr;
+        for(let j=0;j<n;j++)if(es[j].io&&j!==s.qbI){const dd=Math.hypot(hX[bs+j]-d.zx,hY[bs+j]-d.zy);if(dd<bd){bd=dd;bi=j;}}
+        if(bi>=0){gx=d.zx*.35+(hX[bs+bi]+hVx[bs+bi]*.2)*.65;gy2=d.zy*.35+(hY[bs+bi]+hVy[bs+bi]*.2)*.65;}
+        else{gx=d.zx;gy2=d.zy;if(Math.hypot(gx-d.x,gy2-d.y)<1.2)sc=d.ms*.5;}
+      }
+    }else if(d.role==='contain'){
+      const rtS=d.zx>=fw*.5;let bi=-1,bs2=-1e9;
+      for(let j=0;j<n;j++)if(es[j].io&&j!==s.qbI){
+        const ex=hX[bs+j],ey=hY[bs+j],dd=Math.hypot(ex-d.zx,ey-d.zy);
+        if((rtS?ex>fw*.45:ex<fw*.55)&&dd<d.zr*1.25&&ey<d.zy+d.zr){const sv=(d.zr-dd)+(rtS?ex:fw-ex)*.25;if(sv>bs2){bs2=sv;bi=j;}}
+      }
+      if(eyeOn&&Math.hypot(hX[bs+lookIdx]-d.zx,hY[bs+lookIdx]-d.zy)<d.zr*1.4)bi=lookIdx;
+      if(bi>=0){gx=Math.max(.8,Math.min(fw-.8,hX[bs+bi]+hVx[bs+bi]*.22+(rtS?1.3:-1.3)));gy2=Math.max(ly+.5,hY[bs+bi]+hVy[bs+bi]*.22+.9);}
+      else{gx=d.zx;gy2=d.zy;if(Math.hypot(gx-d.x,gy2-d.y)<1.2)sc=d.ms*.45;}
+    }else if(d.role==='match'){
+      if(d.mI<0){
+        let bi=-1,bs2=-1e9;
+        for(let j=0;j<n;j++)if(es[j].io&&j!==s.qbI){
+          const ex=hX[bs+j],ey=hY[bs+j],dd=Math.hypot(ex-d.zx,ey-d.zy);
+          if(dd<=d.zr*.95&&ey>ly+2.5){const sv=(ey-ly)+(d.zr-dd)*.7;if(sv>bs2){bs2=sv;bi=j;}}
+        }
+        if(bi>=0)d.mI=bi;
+      }
+      if(eyeOn&&Math.hypot(hX[bs+lookIdx]-d.x,hY[bs+lookIdx]-d.y)<d.zr*1.35){gx=hX[bs+lookIdx]+hVx[bs+lookIdx]*.45;gy2=hY[bs+lookIdx]+hVy[bs+lookIdx]*.45+.6;}
+      else if(d.mI>=0){gx=hX[bs+d.mI]+hVx[bs+d.mI]*.22;gy2=hY[bs+d.mI]+hVy[bs+d.mI]*.22+1.3;}
+      else{gx=d.zx;gy2=d.zy;if(Math.hypot(gx-d.x,gy2-d.y)<1.2)sc=d.ms*.5;}
+    }else{
+      if(eyeOn&&Math.hypot(hX[bs+lookIdx]-d.zx,hY[bs+lookIdx]-d.zy)<d.zr*1.45){gx=hX[bs+lookIdx]+hVx[bs+lookIdx]*.45;gy2=hY[bs+lookIdx]+hVy[bs+lookIdx]*.45+.8;}
+      else{
+        let bi=-1,bs2=-1e9;
+        for(let j=0;j<n;j++)if(es[j].io&&j!==s.qbI){
+          const dd=Math.hypot(hX[bs+j]-d.zx,hY[bs+j]-d.zy);
+          if(dd<=d.zr*1.15){const sv=(d.zr-dd)+(hY[bs+j]-ly)*.18;if(sv>bs2){bs2=sv;bi=j;}}
+        }
+        if(bi>=0){
+          const tx=d.zx*.22+(hX[bs+bi]+hVx[bs+bi]*.18)*.78,ty=d.zy*.22+(hY[bs+bi]+hVy[bs+bi]*.18+1.1)*.78,od=Math.hypot(tx-d.zx,ty-d.zy);
+          gx=od>d.zr?d.zx+(tx-d.zx)/od*d.zr:tx;gy2=od>d.zr?d.zy+(ty-d.zy)/od*d.zr:ty;
+        }else{gx=d.zx;gy2=d.zy;if(Math.hypot(gx-d.x,gy2-d.y)<1.3)sc=d.ms*.45;}
+      }
+    }
+    if(!cust){const[vx,vy]=steer(d.vx,d.vy,gx-d.x,gy2-d.y,sc,d.ac,d.cod);d.vx=vx;d.vy=vy;d.x+=vx*DT;d.y+=vy*DT;}
+  }
+
+  // 4. Ball & Resolution
+  if(s.b.st===0){
+    const car=es[s.b.car];s.b.x=car.x;s.b.y=car.y;s.b.z=1.3;
+    if(car.x<0||car.x>fw){s.done=true;s.out='OOB';s.yds=(car.y-ly)*MY;s.txt=`出界(${s.yds.toFixed(1)}码)`;return;}
+    if(car.y>=gy){s.done=true;s.out='TD';s.yds=(gy-ly)*MY;s.txt=`达阵TD(+${s.yds.toFixed(1)}码)`;if(!s.hl)s.evs.push({x:car.x,y:car.y,t:'TD!',c:'#22c55e',l:2});return;}
+    for(let i=0;i<n;i++){
+      const d=es[i];if(d.io||d.cd>0||d.stg>0)continue;
+      if(Math.hypot(d.x-car.x,d.y-car.y)<=FPULL){
+        let pp=d.flg;
+        if(pp>=.995){pp=1.0;}
+        else{
+          if(C.geo&&s.b.car!==s.qbI){
+            const sd=Math.min(car.x,fw-car.x);if(sd<2.2)pp+=(1-sd/2.2)*.22;
+            const rs=Math.hypot(car.vx-d.vx,car.vy-d.vy);if(rs>3.5)pp-=Math.min(.18,(rs-3.5)*.045);
+            pp-=(car.cod-.75)*.18;
+          }
+          pp=Math.max(.15,Math.min(.95,pp));
+        }
+        if(Math.random()<pp){
+          s.done=true;s.yds=(car.y-ly)*MY;
+          if(s.b.car===s.qbI){s.out='SACK';s.txt=`被${d.id}擒杀(${s.yds.toFixed(1)}码)`;if(!s.hl)s.evs.push({x:car.x,y:car.y,t:'SACK!',c:'#ef4444',l:2});}
+          else{s.out='FLAG';s.txt=`被${d.id}拔旗(${s.yds>=0?'+':''}${s.yds.toFixed(1)}码)`;if(!s.hl)s.evs.push({x:car.x,y:car.y,t:'拔旗!',c:'#f97316',l:1.6});}
+          return;
+        }else{d.cd=.62;d.stg=.34;if(!s.hl)s.evs.push({x:car.x,y:car.y,t:d.id+'拔空!',c:'#38bdf8',l:.9});}
+      }
+    }
+  }else if(s.b.st===1){
+    s.b.el+=DT;const T=s.b.T,u=Math.min(T,s.b.el),fr=(1-Math.exp(-KD*u))/Math.max(1e-5,1-Math.exp(-KD*T));
+    s.b.x=s.b.sx+(s.b.tx-s.b.sx)*fr;s.b.y=s.b.sy+(s.b.ty-s.b.sy)*fr;s.b.z=Math.max(0,zD(s.b.vz,u));
+    if(u/T>.12&&u/T<.89){
+      for(let i=0;i<n;i++){
+        const d=es[i];if(d.io||d.tip)continue;
+        const hd=Math.hypot(d.x-s.b.x,d.y-s.b.y);
+        if(hd<1.25){
+          d.tip=true;
+          if(s.b.z<=DREACH){
+            const tp=Math.min(.92,.3+.65*Math.max(.2,(DREACH-s.b.z)/1.05)*Math.max(.25,1-hd/1.35));
+            if(Math.random()<tp){
+              s.done=true;s.b.st=2;
+              if(Math.random()<.5){s.out='INT';s.txt=`半路被${d.id}抄截!`;if(!s.hl)s.evs.push({x:d.x,y:d.y,t:'抄截INT!',c:'#ef4444',l:2});}
+              else{s.out='INC';s.txt=`半路被${d.id}拍掉!`;if(!s.hl)s.evs.push({x:d.x,y:d.y,t:'拍球PBU!',c:'#f97316',l:2});}
+              return;
+            }
+          }else if(!s.hl)s.evs.push({x:d.x,y:d.y,t:`越顶${s.b.z.toFixed(1)}m`,c:'#4ade80',l:.8});
+        }
+      }
+    }
+    if(s.b.el>=T){
+      const lx=s.b.tx,ly2=s.b.ty,rd=Math.hypot(te.x-lx,te.y-ly2);
+      let dd=99,nd=null;for(let i=0;i<n;i++)if(!es[i].io){const k=Math.hypot(es[i].x-lx,es[i].y-ly2);if(k<dd){dd=k;nd=es[i];}}
+      if(lx<0||lx>fw||ly2>(FLEN+C.ez)*YM){s.done=true;s.b.st=2;s.out='INC';s.txt='传球出界';return;}
+      if(rd>2.2){s.done=true;s.b.st=2;if(dd<1.65&&Math.random()<.72){s.out='INT';s.txt=`传偏被${nd.id}抄截!`;}else{s.out='INC';s.txt='传偏未接住';}return;}
+      let cp=s.b.eAcc,ip=.02;
+      if(dd<1.05){cp*=.28;ip=dd<=rd+.25?.44:.25;}
+      else if(dd<1.95){const k=1-(dd-1.05)/.9;cp*=(1-.5*k);ip=.05+.18*k;}
+      const r=Math.random();
+      if(r<ip){s.done=true;s.b.st=2;s.out='INT';s.txt=`落点被${nd.id}抄截!`;if(!s.hl)s.evs.push({x:lx,y:ly2,t:'INT!',c:'#ef4444',l:2});return;}
+      if(r<ip+cp){
+        s.b.st=0;s.b.car=s.tgI;s.b.x=te.x;s.b.y=te.y;s.b.z=HC;s.cYds=(te.y-ly)*MY;
+        if(!s.hl)s.evs.push({x:te.x,y:te.y,t:'接球成功!',c:'#22c55e',l:1.1});
+        if(te.y>=gy){s.done=true;s.out='TD';s.yds=(gy-ly)*MY;s.txt=`端区达阵TD!`;return;}
+      }else{s.done=true;s.b.st=2;s.out='INC';s.txt=dd<1.95?'贴防未接住':'传球失误/脱手';return;}
+    }
+  }
+  if(!s.hl)for(let i=s.evs.length-1;i>=0;i--){s.evs[i].l-=DT;if(s.evs[i].l<=0)s.evs.splice(i,1);}
+  s.t+=DT;s.step++;recSnap(s);
+  if(s.t>=MAXT){s.done=true;s.out='TO';const c=s.b.car>=0?es[s.b.car]:null;s.yds=c?(c.y-ly)*MY:0;s.txt='超时';}
+}
+
+// ===================== BATCH MC + FULL DRIVE SIMULATOR =====================
+function runBatch(N,opts){
+  let td=0,comp=0,inc=0,ints=0,sack=0,yds=0,cSum=0,cCnt=0;
+  const trials=new Array(N);
+  for(let i=0;i<N;i++){
+    const s=mkSim({...opts,hl:true,jit:true});
+    while(!s.done)stepSim(s);
+    const y=(s.out==='INC'||s.out==='INT')?0:s.yds;
+    if(s.out==='TD'){td++;comp++;}else if(s.out==='FLAG'||s.out==='OOB')comp++;
+    else if(s.out==='INC')inc++;else if(s.out==='INT')ints++;else if(s.out==='SACK')sack++;
+    if(s.cYds!==null){cSum+=s.cYds;cCnt++;}else if(s.out==='TD'){cSum+=s.yds;cCnt++;}
+    yds+=y;trials[i]={o:s.out,y};
+  }
+  let midOK=0,tdOK=0;const M=1000;
+  for(let d=0;d<M;d++){
+    let pos=5,down=1,gotMid=false;
+    for(let k=0;k<8;k++){
+      const tr=trials[(Math.random()*N)|0];
+      if(tr.o==='INT')break;
+      if(tr.o==='TD'){if(!gotMid)midOK++;tdOK++;break;}
+      if(tr.o!=='INC')pos+=tr.y;
+      if(pos>=60){if(!gotMid)midOK++;tdOK++;break;}
+      if(!gotMid&&pos>=30){gotMid=true;midOK++;down=1;continue;}
+      down++;if(down>4)break;
+    }
+  }
+  const avgY=yds/N,avgCY=cCnt?cSum/cCnt:0,intR=ints/N,sackR=sack/N,tdR=td/N,compR=comp/N,midR=midOK/M,drvTD=tdOK/M;
+  const score=midR*35+drvTD*50+Math.min(18,avgY)*.9-intR*55-sackR*22;
+  return{N,avgY,avgCY,tdR,compR,incR:inc/N,intR,sackR,riskR:intR+sackR,midR,drvTD,score};
+}
+
+function getApCands(tgt,t){
+  if(!C.autoAp)return[C.ap];
+  const qb=players.find(p=>p.id==='QB'),pObj=players.find(p=>p.id===tgt);
+  if(!qb||!pObj)return[C.ap];
+  const pd=predPos(pObj,t+.35),dYd=Math.hypot(pd.x-qb.x,pd.y-qb.y);
+  if(dYd<10)return[2.3,2.7];
+  if(dYd<=18)return[2.5,3.1,3.7];
+  return[3.2,4.2,5.2];
+}
+
+function findBestTargetParams(tgt,type,extra={},fast=false){
+  const nS=fast?45:90;
+  if(type==='run'){
+    const cands=C.autoT?[.45,.65,.85,1.05]:[Math.min(C.tt,.85)];
+    let bestT=cands[0],bestS=-1e9;
+    for(const t of cands){const r=runBatch(nS,{...extra,tgt,type,tt:t,ap:C.ap});if(r.score>bestS){bestS=r.score;bestT=t;}}
+    return{tt:bestT,ap:C.ap};
+  }
+  const tCands=C.autoT?(fast?[.80,1.05,1.30,1.60,1.95,2.35]:[.75,.95,1.15,1.35,1.55,1.80,2.05,2.35,2.65]):[C.tt];
+  let bestT=tCands[0],bestAp=C.ap,bestS=-1e9;
+  for(const t of tCands){
+    const aps=getApCands(tgt,t);
+    for(const ap of aps){
+      const r=runBatch(nS,{...extra,tgt,type,tt:t,ap});
+      if(r.score>bestS){bestS=r.score;bestT=t;bestAp=ap;}
+    }
+  }
+  if(C.autoT&&!fast){
+    for(const dt of[-.10,.10]){
+      const t=+(bestT+dt).toFixed(2);
+      if(t>=.6){const r=runBatch(nS,{...extra,tgt,type,tt:t,ap:bestAp});if(r.score>bestS){bestS=r.score;bestT=t;}}
+    }
+  }
+  return{tt:bestT,ap:bestAp};
+}
+
+const tick=()=>new Promise(r=>setTimeout(r,0));
+
+// 1. ALL-RECEIVER 500x7 MATRIX SCAN + HONEST DUAL-READ
+async function scanAllTargets(){
+  if(busy)return;busy=true;stopSim();
+  const pw=$('pScan'),pb=$('bScan');pw.style.display='block';pb.style.width='5%';
+  const opts=[
+    ...players.filter(p=>p.side==='off'&&p.id!=='QB').map(p=>({id:p.id,type:'pass',lbl:p.id+' 接球'})),
+    {id:'RB',type:'run',lbl:'RB 交递跑球'}
+  ];
+  const rows=[];
+  for(let i=0;i<opts.length;i++){
+    const o=opts[i];
+    const{tt,ap}=findBestTargetParams(o.id,o.type,{},false);
+    const st=runBatch(500,{tgt:o.id,type:o.type,tt,ap});
+    rows.push({...o,tt,ap,st,isDual:false});
+    pb.style.width=Math.round(((i+1)/(opts.length+1))*100)+'%';
+    await tick();
+  }
+  rows.sort((a,b)=>b.st.score-a.st.score);
+
+  const passRows=rows.filter(r=>r.type==='pass');
+  let dualRow=null,dualBeat=false;
+  if(passRows.length>=2){
+    const r1=passRows[0];
+    const secCands=passRows.slice(1).sort((a,b)=>(b.st.compR-b.st.riskR*2.5)-(a.st.compR-a.st.riskR*2.5)).slice(0,2);
+    for(const r2 of secCands){
+      const secT=+Math.max(r1.tt+.28,Math.min(r2.tt,r1.tt+.45)).toFixed(2);
+      const stD=runBatch(500,{type:'pass',tgt:r1.id,tt:r1.tt,ap:r1.ap,dual:true,sec:r2.id,secT});
+      if(!dualRow||stD.score>dualRow.st.score)dualRow={r1,r2,secT,st:stD,isDual:true};
+    }
+    if(dualRow&&dualRow.st.score>r1.st.score)dualBeat=true;
+  }
+  pb.style.width='100%';await tick();pw.style.display='none';busy=false;
+
+  const displayList=[...rows];
+  if(dualRow)displayList.push(dualRow);
+  displayList.sort((a,b)=>b.st.score-a.st.score);
+
+  let html=`<table class="tb"><thead><tr><th>选择</th><th>出手/弧线</th><th>成率</th><th>接点→均码</th><th>断+擒</th><th>过中线</th><th>整波TD</th><th>定位</th></tr></thead><tbody>`;
+  displayList.forEach((item,idx)=>{
+    const s=item.st;
+    if(item.isDual){
+      const tag=dualBeat?'<span class="tag td">双读最优</span>':'<span class="tag tm">双读备选</span>';
+      html+=`<tr class="clk ${dualBeat?'dual':''}" onclick="pickDual('${item.r1.id}',${item.r1.tt},${item.r1.ap},'${item.r2.id}',${item.secT})">
+        <td><b>${item.r1.id}→${item.r2.id}</b></td><td>联动/${item.r1.ap.toFixed(1)}m</td>
+        <td style="color:#4ade80">${(s.compR*100).toFixed(0)}%</td>
+        <td>${s.avgCY.toFixed(1)}→<b style="color:#38bdf8">+${s.avgY.toFixed(1)}</b></td>
+        <td style="color:${s.riskR>.12?'#f87171':'#cbd5e1'}">${(s.riskR*100).toFixed(0)}%</td>
+        <td><b>${(s.midR*100).toFixed(0)}%</b></td><td style="color:#4ade80"><b>${(s.drvTD*100).toFixed(0)}%</b></td>
+        <td>${tag}</td></tr>`;
+    }else{
+      const isTopSingle=(!dualBeat&&idx===0)||(dualBeat&&item.id===dualRow.r1.id&&item.type==='pass');
+      const isSec=dualRow&&item.id===dualRow.r2.id&&item.type==='pass';
+      const badge=isTopSingle?'<span class="tag t1">★首选一读</span>':(isSec?'<span class="tag t2">②保底二读</span>':(s.riskR>.16?'<span class="tag tb2">高危</span>':'<span class="tag tm">备选</span>'));
+      const act=(!C.dual&&C.tgt===item.id&&C.type===item.type)?'act':'';
+      html+=`<tr class="clk ${act}" onclick="pickRow('${item.id}','${item.type}',${item.tt},${item.ap})">
+        <td><b>${item.lbl}</b></td><td>${item.tt.toFixed(2)}s/${item.ap.toFixed(1)}m</td>
+        <td>${(s.compR*100).toFixed(0)}%</td>
+        <td>${s.avgCY.toFixed(1)}→<b style="color:${s.avgY>=6?'#4ade80':s.avgY<3?'#f87171':'#38bdf8'}">${s.avgY>=0?'+':''}${s.avgY.toFixed(1)}</b></td>
+        <td style="color:${s.riskR>.14?'#f87171':'#cbd5e1'}">${(s.riskR*100).toFixed(0)}%</td>
+        <td><b>${(s.midR*100).toFixed(0)}%</b></td><td>${(s.drvTD*100).toFixed(0)}%</td><td>${badge}</td></tr>`;
+    }
+  });
+  html+=`</tbody></table><div class="tiny" style="margin-top:4px">💡 <b>点上方任意行</b>自动同步目标、出手秒数与最佳弧线！“接点→均码”能区分真推进空档和赛后跑码。</div>`;
+  $('scanOut').innerHTML=html;
+}
+
+window.pickRow=(id,type,tt,ap)=>{stopSim();C.dual=false;C.type=type;C.tgt=id;C.tt=tt;C.ap=ap;syncUI();render();};
+window.pickDual=(id1,t1,ap1,id2,t2)=>{stopSim();C.dual=true;C.type='pass';C.tgt=id1;C.tt=t1;C.ap=ap1;C.sec=id2;C.secT=t2;syncUI();render();};
+
+// 2. FULL PLAYBOOK FINDER (PRESERVES CURRENT CUSTOM DEFENSE!)
+async function findBestPlaybook(){
+  if(busy)return;busy=true;stopSim();
+  const pw=$('pPB'),pb=$('bPB');pw.style.display='block';pb.style.width='4%';
+  const origPlay=C.play,origDef=C.def,origTgt=C.tgt,origType=C.type,origTT=C.tt,origAp=C.ap,origDual=C.dual;
+  const savedDefs=players.filter(p=>p.side==='def').map(p=>({...p,route:p.route.map(q=>({...q}))}));
+  const playKeys=[...Object.keys(PN),...cPlays.map(x=>x.key)];
+  const multi=$('chkMultiD').checked;
+  const defSuites=multi
+    ?[{key:'cur',defs:savedDefs},'iron_wall','cover3_match','double_blitz','cover1']
+    :[{key:'cur',defs:savedDefs}];
+  const results=[];
+
+  for(let pi=0;pi<playKeys.length;pi++){
+    const pk=playKeys[pi];
+    const pName=PN[pk]||(cPlays.find(x=>x.key===pk)?.name||pk);
+    const offD=getOffData(pk,C.w,C.los);if(!offD)continue;
+    let sumMid=0,sumTD=0,sumY=0,sumRisk=0,sumScore=0,bestInfo='';
+    for(const ds of defSuites){
+      const dList=typeof ds==='string'?getDefData(ds,C.w,C.los,offD.offs):ds.defs.map(p=>({...p,route:p.route.map(q=>({...q}))}));
+      players=[...offD.offs,...dList];
+      const cands=offD.type==='run'?[{id:'RB',type:'run'}]:offD.offs.filter(o=>o.id!=='QB').map(o=>({id:o.id,type:'pass'}));
+      let top=null;
+      for(const cd of cands){
+        const{tt,ap}=findBestTargetParams(cd.id,cd.type,{},true);
+        const st=runBatch(180,{tgt:cd.id,type:cd.type,tt,ap});
+        if(!top||st.score>top.st.score)top={...cd,tt,ap,st};
+      }
+      sumMid+=top.st.midR;sumTD+=top.st.drvTD;sumY+=top.st.avgY;sumRisk+=top.st.riskR;sumScore+=top.st.score;
+      if(typeof ds!=='string'||!bestInfo)bestInfo=`${top.id}${top.type==='run'?'(跑)':'('+top.tt.toFixed(1)+'s/'+top.ap.toFixed(1)+'m)'}`;
+    }
+    const nD=defSuites.length;
+    results.push({pk,pName,midR:sumMid/nD,drvTD:sumTD/nD,avgY:sumY/nD,riskR:sumRisk/nD,score:sumScore/nD,bestInfo});
+    pb.style.width=Math.round(((pi+1)/playKeys.length)*100)+'%';
+    await tick();
+  }
+  // Restore original offense AND exact custom defense without wiping!
+  const offRestore=getOffData(origPlay,C.w,C.los);
+  C.play=origPlay;C.def=origDef;C.tgt=origTgt;C.type=origType;C.tt=origTT;C.ap=origAp;C.dual=origDual;
+  players=[...(offRestore?offRestore.offs:players.filter(p=>p.side==='off')),...savedDefs];
+  syncUI();render();
+  pw.style.display='none';busy=false;
+
+  results.sort((a,b)=>b.score-a.score);
+  $('pbOut').innerHTML=results.map((r,i)=>`
+    <div class="card">
+      <div>
+        <div class="title">${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':'• '}${r.pName}</div>
+        <div class="meta">首选:<b>${r.bestInfo}</b> | 过中线:<b style="color:#38bdf8">${(r.midR*100).toFixed(0)}%</b> | 整波TD:<b style="color:#4ade80">${(r.drvTD*100).toFixed(0)}%</b> | 均码:+${r.avgY.toFixed(1)} | 险:${(r.riskR*100).toFixed(0)}%</div>
+      </div>
+      <button class="sm primary" onclick="loadOff('${r.pk}')">加载</button>
+    </div>
+  `).join('');
+}
+
+// 3. FIXED TRAINING ROI ANALYZER
+async function runTrainingROI(mode){
+  if(busy)return;busy=true;stopSim();
+  const pw=$('pROI'),pb=$('bROI');pw.style.display='block';pb.style.width='6%';
+  const N=450;
+  let bT=C.tt,bAp=C.ap;
+  if(C.autoT){const opt=findBestTargetParams(C.tgt,C.type,{},false);bT=opt.tt;bAp=opt.ap;}
+  const baseOpts={type:C.type,tgt:C.tgt,tt:bT,ap:bAp,dual:C.dual,sec:C.sec,secT:C.secT};
+  const base=runBatch(N,baseOpts);
+
+  const items=mode==='off'?[
+    {name:'🎯 练中短传准度与落点 (准度+12%,散布-0.4m)',hard:false,o:{acc:Math.min(.96,C.acc+.12),spr:Math.max(.2,C.spr-.4)}},
+    {name:'🏹 练低平快弹道控制 (弧线压至 2.5m)',hard:false,o:{ap:2.5}},
+    {name:'👀 练QB眼神欺骗 (不死盯目标,读眼-0.20s)',hard:false,o:{eye:Math.max(.04,C.eye-.20)}},
+    {name:'⏱️ 练开球齐步与节拍 (起跑同步+减少抖动)',hard:false,o:{sync:true}},
+    {name:'⚡ 练急停沉重心切角 (接球手敏捷+0.12)',hard:false,o:{oCod:.12}},
+    {name:'🦶 练抗冲传快速垫步 (冲传压迫影响减60%)',hard:false,o:{pSc:C.press?.4:0}},
+    {name:'💪 练绝对扔球臂力 (球速 +1.5 m/s)',hard:false,o:{qbS:Math.min(26,C.qbS+1.5)}},
+    {name:'🧬 [极难练对照] 全员纯绝对跑速 +0.4 m/s',hard:true,o:{oSpd:.4}}
+  ]:[
+    {name:'🖐️ 练封角度双手拔旗 (全队拔旗率 +18%)',hard:false,o:{dFlg:.18}},
+    {name:'👁️ 练读QB眼神与协同预判 (读眼+0.20s,反应-0.05s)',hard:false,o:{eye:Math.min(.6,C.eye+.20),dRea:-.05}},
+    {name:'⚡ 练跟防脚步与反应 (防守反应快 0.07s)',hard:false,o:{dRea:-.07}},
+    {name:'🧬 [极难练对照] 防守全员纯跑速 +0.4 m/s',hard:true,o:{dSpd:.4}}
+  ];
+
+  const out=[];
+  for(let i=0;i<items.length;i++){
+    const it=items[i],st=runBatch(N,{...baseOpts,...it.o});
+    const dMid=(st.midR-base.midR)*100*(mode==='off'?1:-1);
+    const dTD=(st.drvTD-base.drvTD)*100*(mode==='off'?1:-1);
+    const dY=(st.avgY-base.avgY)*(mode==='off'?1:-1);
+    const dRisk=(base.riskR-st.riskR)*100*(mode==='off'?1:-1);
+    const impact=dMid*.7+dTD*1.1+dRisk*1.2+Math.max(-5,Math.min(5,dY))*.8;
+    out.push({...it,st,dMid,dTD,dY,dRisk,impact});
+    pb.style.width=Math.round(((i+1)/items.length)*100)+'%';
+    await tick();
+  }
+  pw.style.display='none';busy=false;
+  out.sort((a,b)=>b.impact-a.impact);
+  const maxImp=Math.max(5,...out.map(x=>Math.abs(x.impact)));
+  const topTrain=out.find(x=>!x.hard);
+
+  $('roiOut').innerHTML=`
+    <div class="dg dg-o" style="margin-bottom:8px">
+      <b>基线 (${PN[C.play]||C.play} · ${C.tgt}@${bT.toFixed(2)}s/${bAp.toFixed(1)}m vs ${DN[C.def]||'当前防线'})：</b><br>
+      过中线 ${(base.midR*100).toFixed(0)}% | 整波TD ${(base.drvTD*100).toFixed(0)}% | 均码 +${base.avgY.toFixed(1)} | 险 ${(base.riskR*100).toFixed(1)}%<br>
+      <b>🔥 最高性价比训练建议：</b>优先练 <b>${topTrain.name}</b>！
+    </div>
+    ${out.map((r,i)=>{
+      const w=Math.max(4,Math.min(100,Math.round(Math.max(0,r.impact)/maxImp*100)));
+      const col=r.hard?'#64748b':(i===0?'#22c55e':i===1?'#38bdf8':'#f59e0b');
+      const verb=mode==='off'?'整波TD':'压低对面TD';
+      return`<div class="roi">
+        <div class="roih"><span>${i+1}. ${r.name}</span><span style="color:${col}">${verb} ${r.dTD>=0?'+':''}${r.dTD.toFixed(1)}%</span></div>
+        <div class="roibg"><div class="roif" style="width:${w}%;background:${col}"></div></div>
+        <div class="tiny" style="margin-top:3px">过中线: <b>${r.dMid>=0?'+':''}${r.dMid.toFixed(1)}%</b> | 失误改善: <b>${r.dRisk>=0?'+':''}${r.dRisk.toFixed(1)}%</b> | 均码: ${r.dY>=0?'+':''}${r.dY.toFixed(1)} 码</div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ===================== RENDER & CANVAS =====================
+function resize(){
+  const wr=cv.parentElement,mw=wr.clientWidth-6,mh=wr.clientHeight-6;
+  const minY=C.full?-C.ez:Math.max(-C.ez,C.los-10),maxY=C.full?FLEN+C.ez:Math.min(FLEN+C.ez,Math.max(FLEN+C.ez,C.los+40));
+  const vis=Math.max(30,maxY-minY),pp=Math.min((mw-52)/C.w,(mh-32)/vis);
+  const cw=Math.round(C.w*pp+52),ch=Math.round(vis*pp+32),dpr=devicePixelRatio||1;
+  cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);V={minY,maxY,pp,ox:26,oy:16,cw,ch};
+}
+const y2p=(x,y)=>({x:V.ox+x*V.pp,y:V.oy+(V.maxY-y)*V.pp});
+const p2y=(px,py)=>({x:(px-V.ox)/V.pp,y:V.maxY-(py-V.oy)/V.pp});
+const rCol=r=>({blitz:'#ea580c',robber:'#9333ea',match:'#db2777',contain:'#0d9488',custom:'#e11d48'}[r]||'#dc2626');
+
+function ballPreview(){
+  if(C.type!=='pass')return null;
+  const qb=players.find(p=>p.id==='QB'),tg=players.find(p=>p.id===C.tgt);if(!qb||!tg)return null;
+  const qx=qb.x,qy=Math.min(qb.y,C.los-5);
+  let pd=predPos(tg,C.tt),sol=solveBall(qx,qy,pd.x,pd.y,C.qbS,C.ap);
+  for(let k=0;k<2;k++){pd=predPos(tg,C.tt+sol.T);sol=solveBall(qx,qy,pd.x,pd.y,C.qbS,C.ap);}
+  return{qx,qy,sol};
+}
+
+function drawPoly(p,col,dash){
+  const pts=[{x:p.x,y:p.y},...p.route],sel=p.id===C.sel,tg=p.id===C.tgt;
+  ctx.save();if(dash)ctx.setLineDash([5,4]);if(sim)ctx.globalAlpha=.4;
+  ctx.beginPath();const p0=y2p(pts[0].x,pts[0].y);ctx.moveTo(p0.x,p0.y);
+  for(let i=1;i<pts.length;i++){const pi=y2p(pts[i].x,pts[i].y);ctx.lineTo(pi.x,pi.y);}
+  ctx.strokeStyle=col;ctx.lineWidth=tg?3:(sel?2.4:1.7);ctx.stroke();ctx.setLineDash([]);
+  const a=y2p(pts[pts.length-2].x,pts[pts.length-2].y),b=y2p(pts[pts.length-1].x,pts[pts.length-1].y),ag=Math.atan2(b.y-a.y,b.x-a.x);
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-8*Math.cos(ag-.42),b.y-8*Math.sin(ag-.42));ctx.lineTo(b.x-8*Math.cos(ag+.42),b.y-8*Math.sin(ag+.42));ctx.closePath();ctx.fill();
+  if(!sim)for(let i=1;i<pts.length;i++){
+    const pi=y2p(pts[i].x,pts[i].y);ctx.fillStyle=col;ctx.beginPath();ctx.arc(pi.x,pi.y,sel?3.8:2.6,0,6.283);ctx.fill();
+    if(i<pts.length-1&&(sel||tg)){
+      const v1x=pts[i].x-pts[i-1].x,v1y=pts[i].y-pts[i-1].y,v2x=pts[i+1].x-pts[i].x,v2y=pts[i+1].y-pts[i].y,d1=Math.hypot(v1x,v1y),d2=Math.hypot(v2x,v2y);
+      if(d1>.2&&d2>.2){const dg=Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/(d1*d2))))*57.3);if(dg>=15){ctx.fillStyle='rgba(7,11,20,.85)';ctx.fillRect(pi.x+4,pi.y-11,27,12);ctx.fillStyle='#fde047';ctx.font='bold 9px monospace';ctx.fillText(dg+'°',pi.x+6,pi.y-2);}}
+    }
+  }
+  ctx.restore();
+}
+
+function render(){
+  resize();ctx.clearRect(0,0,V.cw,V.ch);ctx.fillStyle='#070b14';ctx.fillRect(0,0,V.cw,V.ch);
+  const fL=y2p(0,V.maxY).x,fR=y2p(C.w,V.maxY).x,fW=fR-fL;
+  for(let y=-C.ez;y<FLEN+C.ez;y+=5){
+    const yt=Math.min(V.maxY,y+5),yb=Math.max(V.minY,y);if(yt<=yb)continue;
+    const pt=y2p(0,yt),pb=y2p(0,yb);
+    ctx.fillStyle=(y<0||y>=FLEN)?(y>=FLEN?'#14532d':'#1e3a5f'):((Math.floor(y/5)%2===0)?'#15803d':'#166534');
+    ctx.fillRect(fL,pt.y,fW,pb.y-pt.y);
+  }
+  const ezt=y2p(0,FLEN+C.ez),ezb=y2p(0,FLEN);
+  if(ezb.y>V.oy){ctx.fillStyle='rgba(255,255,255,.17)';ctx.font=`bold ${Math.max(10,V.pp)}px sans-serif`;ctx.textAlign='center';ctx.fillText('端区（足球大禁区）',fL+fW/2,(Math.max(V.oy,ezt.y)+ezb.y)/2+4);}
+  for(let y=0;y<=FLEN;y+=5){
+    if(y<V.minY||y>V.maxY)continue;const p=y2p(0,y);
+    ctx.beginPath();ctx.moveTo(fL,p.y);ctx.lineTo(fR,p.y);
+    ctx.strokeStyle=(y===0||y===FLEN)?'#fff':(y===30?'rgba(255,255,255,.85)':'rgba(255,255,255,.25)');
+    ctx.lineWidth=(y===0||y===FLEN)?2.4:(y===30?2:1);ctx.stroke();
+    ctx.fillStyle=y===30?'#fef08a':'rgba(255,255,255,.55)';ctx.font='bold 9.5px monospace';ctx.textAlign='right';ctx.fillText(y===30?'中30':''+y,fL-4,p.y+3);
+  }
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.strokeRect(fL,y2p(0,Math.min(V.maxY,FLEN+C.ez)).y,fW,y2p(0,Math.max(V.minY,-C.ez)).y-y2p(0,Math.min(V.maxY,FLEN+C.ez)).y);
+  const pl=y2p(0,C.los);ctx.beginPath();ctx.moveTo(fL,pl.y);ctx.lineTo(fR,pl.y);ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.stroke();
+  const by=C.los+BLITZ;if(by<=FLEN&&by<=V.maxY){const pb=y2p(0,by);ctx.save();ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(fL,pb.y);ctx.lineTo(fR,pb.y);ctx.strokeStyle='rgba(249,115,22,.75)';ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
+
+  for(const p of players){
+    if(p.side!=='def')continue;
+    if(['zone','match','robber','contain'].includes(p.role)){
+      const zc=y2p(p.zx,p.zy),zr=p.zr*V.pp,col=rCol(p.role);
+      ctx.save();ctx.fillStyle=p.id===C.sel?'rgba(250,204,21,.15)':'rgba(239,68,68,.08)';ctx.strokeStyle=p.id===C.sel?'#facc15':col;
+      ctx.globalAlpha=sim?.3:.78;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(zc.x,zc.y,zr,0,6.283);ctx.fill();ctx.stroke();
+      if(!sim){ctx.setLineDash([]);ctx.fillStyle=col;ctx.beginPath();ctx.arc(zc.x,zc.y,6.5,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 8.5px sans-serif';ctx.textAlign='center';ctx.fillText('Z',zc.x,zc.y+3);}
+      ctx.restore();
+    }else if(p.role==='man'&&!sim){
+      const t=players.find(o=>o.id===p.mt);if(t){const a=y2p(p.x,p.y),b=y2p(t.x,t.y);ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle=p.id===C.sel?'#facc15':'rgba(248,113,113,.3)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();}
+    }else if(p.role==='custom'&&p.route.length)drawPoly(p,'#fb7185',true);
+  }
+  for(const p of players)if(p.side==='off'&&p.route.length)drawPoly(p,p.id===C.tgt?'#facc15':(C.dual&&p.id===C.sec?'#38bdf8':(p.id===C.sel?'#7dd3fc':'rgba(147,197,253,.62)')),false);
+
+  if(!sim&&C.type==='pass'){
+    const pv=ballPreview();if(pv){
+      const a=y2p(pv.qx,pv.qy),b=y2p(pv.sol.ax,pv.sol.ay);
+      ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=pv.sol.ok?'rgba(250,204,21,.7)':'rgba(249,115,22,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+      if(C.spr>.05){const rp=C.spr*Math.max(.35,pv.sol.dM/(20*YM))*MY*V.pp;ctx.fillStyle='rgba(250,204,21,.12)';ctx.strokeStyle='rgba(250,204,21,.45)';ctx.beginPath();ctx.arc(b.x,b.y,rp,0,6.283);ctx.fill();ctx.stroke();}
+      ctx.strokeStyle='#facc15';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(b.x,b.y,5.5,0,6.283);ctx.stroke();ctx.restore();
+    }
+  }
+
+  const list=sim?sim.ents:players;
+  for(const p of list){
+    const pos=y2p(sim?p.x*MY:p.x,sim?p.y*MY:p.y),io=sim?p.io:p.side==='off';
+    const isT=p.id===C.tgt,is2=C.dual&&p.id===C.sec,isC=sim&&sim.b.st===0&&sim.b.car===p.i;
+    if(sim&&(p.i===sim.tgI)&&sim.b.st!==2){
+      let md=99;for(const d of sim.ents)if(!d.io)md=Math.min(md,Math.hypot(d.x-p.x,d.y-p.y));
+      ctx.beginPath();ctx.arc(pos.x,pos.y,16,0,6.283);ctx.strokeStyle=md>=2.2?'#22c55e':(md>=1.3?'#facc15':'#ef4444');ctx.lineWidth=2.3;ctx.stroke();
+    }
+    const r=Math.max(9.5,Math.min(12.5,V.pp*.9));
+    ctx.beginPath();ctx.arc(pos.x,pos.y,r,0,6.283);ctx.fillStyle=io?'#2563eb':rCol(p.role);ctx.fill();
+    ctx.lineWidth=(isC||isT||is2||(!sim&&p.id===C.sel))?2.6:1.4;
+    ctx.strokeStyle=isC?'#facc15':(isT?'#fde047':(is2?'#38bdf8':(!sim&&p.id===C.sel?'#7dd3fc':'#fff')));ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 8.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.id,pos.x,pos.y+.5);
+  }
+
+  if(sim&&sim.b.st!==2){
+    const bp=y2p(sim.b.x*MY,sim.b.y*MY),z=sim.b.z,sc=1+Math.min(1.5,z*.16),ly=z*3.4;
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(bp.x+z*2,bp.y+z*2.5+4,5.5,3,0,0,6.283);ctx.fill();
+    ctx.save();ctx.translate(bp.x,bp.y-ly);ctx.fillStyle='#92400e';ctx.strokeStyle='#fde68a';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.ellipse(0,0,6*sc,3.8*sc,-.35,0,6.283);ctx.fill();ctx.stroke();ctx.restore();
+    if(sim.b.st===1){ctx.fillStyle=z>DREACH?'#4ade80':'#fb923c';ctx.font='bold 9.5px monospace';ctx.textAlign='center';ctx.fillText('H:'+z.toFixed(1)+'m',bp.x,bp.y-ly-11);}
+  }
+  if(sim)for(const ev of sim.evs){
+    const ep=y2p(ev.x*MY,ev.y*MY);ctx.font='bold 10.5px sans-serif';const w=ctx.measureText(ev.t).width;
+    ctx.fillStyle='rgba(7,11,20,.88)';ctx.fillRect(ep.x-w/2-4,ep.y-25,w+8,16);ctx.fillStyle=ev.c;ctx.textAlign='center';ctx.fillText(ev.t,ep.x,ep.y-14);
+  }
+  hud();
+}
+
+function hud(){
+  $('hudTarget').textContent=C.dual?`${C.tgt}→${C.sec}(双读)`:`${C.tgt}(${C.type==='run'?'跑':'传'} ${C.tt.toFixed(2)}s)`;
+  if(!sim){$('hudTime').textContent='0.00s';$('hudAlt').textContent='—';$('hudSep').textContent='—';$('hudResult').textContent='待开球';return;}
+  $('hudTime').textContent=sim.t.toFixed(2)+'s';
+  $('hudAlt').textContent=sim.b.st===1?sim.b.z.toFixed(1)+'m':'—';
+  const tg=sim.ents[sim.tgI];let md=99;for(const d of sim.ents)if(!d.io)md=Math.min(md,Math.hypot(d.x-tg.x,d.y-tg.y));
+  $('hudSep').textContent=md.toFixed(1)+'m';$('hudResult').textContent=sim.done?sim.txt:'进行中';
+}
+
+// ===================== PLAYBACK & UI =====================
+function startPlay(){
+  if(sim&&sim.done)sim=null;
+  if(!sim)sim=mkSim({hl:false,jit:true,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,dual:C.dual,sec:C.sec,secT:C.secT});
+  playing=true;$('btnPlay').textContent='⏸ 暂停';lastTs=performance.now();accT=0;raf=requestAnimationFrame(loop);
+}
+function stopSim(){playing=false;sim=null;$('btnPlay').textContent='▶ 播放演示';cancelAnimationFrame(raf);render();}
+function loop(ts){
+  if(!playing)return;accT+=Math.min(.08,(ts-lastTs)/1000)*(C.slow?.45:1);lastTs=ts;
+  while(accT>=DT&&!sim.done){stepSim(sim);accT-=DT;}
+  render();if(sim.done){playing=false;$('btnPlay').textContent='▶ 再播一局';return;}raf=requestAnimationFrame(loop);
+}
+
+function renderCustomBars(){
+  $('customBar').innerHTML=cPlays.map(cp=>`<button class="sm" style="border-color:#38bdf8" onclick="loadOff('${cp.key}')">⭐${cp.name}</button>`).join('');
+  $('customDefBar').innerHTML=cDefs.map(cd=>`<button class="sm" style="border-color:#f97316" onclick="loadDef('${cd.key}')">🛡️${cd.name}</button>`).join('');
+}
+
+function syncUI(){
+  const pLbl=PN[C.play]||(cPlays.find(x=>x.key===C.play)?.name||C.play);
+  const dLbl=DN[C.def]||(cDefs.find(x=>x.key===C.def)?.name||C.def);
+  $('curLabel').textContent=`${pLbl.replace(/^.+?\s/,'')} vs ${dLbl}`;
+  $('lblFixT').textContent=C.tt.toFixed(2);$('lblSec').textContent=C.sec;$('chkDual').checked=C.dual;
+  $('chkAutoT').checked=C.autoT;$('chkAutoAp').checked=C.autoAp;
+  $('bPass').classList.toggle('active',C.type==='pass');$('bRun').classList.toggle('active',C.type==='run');
+  const offs=players.filter(p=>p.side==='off'&&p.id!=='QB');
+  $('sTgt').innerHTML=offs.map(o=>`<option value="${o.id}" ${o.id===C.tgt?'selected':''}>${o.id}</option>`).join('');
+  $('vTgt').textContent=C.tgt;$('rTT').value=C.tt;$('vTT').textContent=C.tt.toFixed(2)+'s';
+  $('rQbS').value=C.qbS;$('vQbS').textContent=`${C.qbS.toFixed(1)}m/s(约扔${maxRngYd(C.qbS).toFixed(0)}码)`;
+  $('rAp').value=C.ap;$('vAp').textContent=C.ap.toFixed(1)+'m';
+  $('rAcc').value=Math.round(C.acc*100);$('vAcc').textContent=Math.round(C.acc*100)+'%';
+  $('rEye').value=C.eye;$('vEye').textContent=C.eye.toFixed(2)+'s';
+  $('rSpr').value=C.spr;$('vSpr').textContent=C.spr.toFixed(1)+'m';
+  $('cPress').checked=C.press;$('cGeo').checked=C.geo;
+  $('rLos').value=C.los;$('vLos').textContent=C.los+'码';$('rW').value=C.w;$('vW').textContent=C.w+'码';$('rEz').value=C.ez;$('vEz').textContent=C.ez+'码';
+
+  const pv=ballPreview();
+  if(pv){$('ballFeas').textContent=pv.sol.ok?'弹道可行':(pv.sol.why==='range'?'超射程!':'自动抬弧');$('ballHint').textContent=`距离${(pv.sol.dM*MY).toFixed(0)}码 | 滞空${pv.sol.T.toFixed(2)}s | 需球速${pv.sol.vReq.toFixed(1)}m/s`;}
+  else{$('ballFeas').textContent='跑球';$('ballHint').textContent='交递冲球模式';}
+
+  $('offP').innerHTML=players.filter(p=>p.side==='off').map(p=>`<span class="pill off ${p.id===C.sel?'sel':''}" data-i="${p.id}">${p.id}${p.id===C.tgt?'★':''}</span>`).join('');
+  $('defP').innerHTML=players.filter(p=>p.side==='def').map(p=>`<span class="pill def ${p.id===C.sel?'sel':''}" data-i="${p.id}" style="border-color:${rCol(p.role)}">${p.id}</span>`).join('');
+  document.querySelectorAll('.pill').forEach(el=>el.onclick=()=>{C.sel=el.dataset.i;syncUI();render();});
+
+  const sel=players.find(p=>p.id===C.sel)||players[0];
+  if(sel){
+    $('iName').textContent=`${sel.id} (${sel.side==='off'?'进攻':'防守'})`;$('iSide').textContent=sel.side==='off'?'OFF':sel.role.toUpperCase();
+    $('rSpd').value=sel.maxSpeed;$('vSpd').textContent=`${sel.maxSpeed.toFixed(1)}m/s(30码${sprint30(sel.maxSpeed).toFixed(1)}s)`;
+    $('rCod').value=sel.cod;$('vCod').textContent=sel.cod.toFixed(2);
+    $('rRea').value=sel.react;$('vRea').textContent=sel.react.toFixed(2)+'s';
+    $('rFlg').value=Math.round(sel.flag*100);$('vFlg').textContent=Math.round(sel.flag*100)+'%';
+    const isD=sel.side==='def';$('defBox').style.display=isD?'block':'none';$('bFlag').style.display=isD?'block':'none';
+    if(isD){
+      $('sRole').value=sel.role;$('bMan').style.display=sel.role==='man'?'block':'none';$('bLev').style.display=sel.role==='man'?'block':'none';
+      $('bZR').style.display=['zone','match','robber','contain'].includes(sel.role)?'block':'none';
+      $('sManT').innerHTML=offs.map(o=>`<option value="${o.id}" ${o.id===sel.mt?'selected':''}>${o.id}</option>`).join('');
+      $('sLev').value=sel.lev;$('rZR').value=sel.zr;$('vZR').textContent=sel.zr.toFixed(1)+'码';
+    }
+  }
+  renderCustomBars();
+}
+
+const gM=e=>{const r=cv.getBoundingClientRect();return{px:e.clientX-r.left,py:e.clientY-r.top};};
+cv.addEventListener('mousedown',e=>{
+  if(sim)stopSim();const{px,py}=gM(e),yd=p2y(px,py);
+  if(C.mode==='drag'){
+    for(const p of players)if(p.side==='def'&&['zone','match','robber','contain'].includes(p.role)){
+      const z=y2p(p.zx,p.zy);if(Math.hypot(px-z.x,py-z.y)<=11){C.sel=p.id;drag={k:'z',p};syncUI();render();return;}
+    }
+  }
+  let hit=null,bd=17;for(const p of players){const q=y2p(p.x,p.y),d=Math.hypot(px-q.x,py-q.y);if(d<bd){bd=d;hit=p;}}
+  if(hit){C.sel=hit.id;if(C.mode==='drag')drag={k:'p',p:hit};syncUI();render();return;}
+  if(C.mode==='route'){const s=players.find(p=>p.id===C.sel);if(s&&s.id!=='QB'){if(s.side==='def')s.role='custom';s.route.push({x:cx(yd.x),y:cy(yd.y)});syncUI();render();}}
+});
+addEventListener('mousemove',e=>{
+  if(!drag)return;const{px,py}=gM(e),yd=p2y(px,py);
+  if(drag.k==='p'){drag.p.x=cx(yd.x);drag.p.y=drag.p.side==='off'?Math.max(-C.ez+1,Math.min(C.los-.2,yd.y)):Math.max(C.los+.5,Math.min(FLEN+C.ez-1,yd.y));}
+  else{drag.p.zx=cx(yd.x);drag.p.zy=cy(yd.y);}
+  render();
+});
+addEventListener('mouseup',()=>drag=null);
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tc').forEach(x=>x.classList.remove('active'));t.classList.add('active');$('t-'+t.dataset.t).classList.add('active');});
+$('btnPlay').onclick=()=>playing?(playing=false,$('btnPlay').textContent='▶ 继续',cancelAnimationFrame(raf)):startPlay();
+$('btnSlow').onclick=e=>{C.slow=!C.slow;e.target.classList.toggle('active',C.slow);};
+$('btnReset').onclick=stopSim;
+$('btnScanTop').onclick=()=>{document.querySelector('.tab[data-t="scan"]').click();scanAllTargets();};
+$('btnScanAll').onclick=scanAllTargets;
+$('btnFindPB').onclick=findBestPlaybook;
+$('btnOffROI').onclick=()=>runTrainingROI('off');
+$('btnDefROI').onclick=()=>runTrainingROI('def');
+$('chkAutoT').onchange=e=>{C.autoT=e.target.checked;};
+$('chkAutoAp').onchange=e=>{C.autoAp=e.target.checked;};
+$('chkDual').onchange=e=>{stopSim();C.dual=e.target.checked;syncUI();render();};
+
+$('btnSavePlay').onclick=()=>{
+  const nm=prompt('给这套自定义进攻起个名字（如：中锋Drag改）：','进攻'+(cPlays.length+1));
+  if(!nm)return;
+  const key='cust_'+Date.now();
+  cPlays.push({key,name:nm.slice(0,10),baseLos:C.los,type:C.type,tgt:C.tgt,tt:C.tt,ap:C.ap,
+    offs:players.filter(p=>p.side==='off').map(o=>({id:o.id,x:o.x,y:o.y,rt:o.route.map(q=>[q.x,q.y])}))});
+  if(cPlays.length>6)cPlays.shift();
+  try{localStorage.setItem('f7v31_ply',JSON.stringify(cPlays));}catch(_){}
+  C.play=key;syncUI();
+};
+
+$('btnSaveDef').onclick=()=>{
+  const nm=prompt('给这套自定义防线起个名字（如：对阵强敌防线）：','防线'+(cDefs.length+1));
+  if(!nm)return;
+  const key='cdef_'+Date.now();
+  cDefs.push({key,name:nm.slice(0,10),baseLos:C.los,baseW:C.w,
+    defs:players.filter(p=>p.side==='def').map(d=>({id:d.id,x:d.x,y:d.y,role:d.role,mt:d.mt,lev:d.lev,zx:d.zx,zy:d.zy,zr:d.zr,rt:d.route.map(q=>[q.x,q.y])}))});
+  if(cDefs.length>6)cDefs.shift();
+  try{localStorage.setItem('f7v31_def',JSON.stringify(cDefs));}catch(_){}
+  C.def=key;syncUI();
+};
+
+$('btnPresetMatchup').onclick=()=>{
+  stopSim();
+  for(const p of players){
+    if(p.side==='off'){p.maxSpeed=6.68;p.cod=.62;p.react=.28;}
+    else{p.maxSpeed=9.5;p.cod=.98;p.react=.08;p.flag=1.0;}
+  }
+  C.qbS=21.6;
+  saveStats();syncUI();render();
+};
+
+$('modeDrag').onclick=()=>{C.mode='drag';$('modeDrag').classList.add('active');$('modeRoute').classList.remove('active');};
+$('modeRoute').onclick=()=>{C.mode='route';$('modeRoute').classList.add('active');$('modeDrag').classList.remove('active');if(C.sel==='QB')C.sel=C.tgt;syncUI();render();};
+$('btnUndoPt').onclick=()=>{stopSim();const s=players.find(p=>p.id===C.sel);if(s&&s.route.length){s.route.pop();render();}};
+$('btnClearRoute').onclick=()=>{stopSim();const s=players.find(p=>p.id===C.sel);if(s){s.route=[];render();}};
+$('btnFullView').onclick=e=>{C.full=!C.full;e.target.classList.toggle('active',C.full);render();};
+
+$('sTgt').onchange=e=>{stopSim();C.tgt=e.target.value;syncUI();render();};
+$('rTT').oninput=e=>{stopSim();C.tt=+e.target.value;syncUI();render();};
+$('rQbS').oninput=e=>{stopSim();C.qbS=+e.target.value;saveStats();syncUI();render();};
+$('rAp').oninput=e=>{stopSim();C.ap=+e.target.value;saveStats();syncUI();render();};
+$('rAcc').oninput=e=>{C.acc=+e.target.value/100;saveStats();syncUI();};
+$('rEye').oninput=e=>{C.eye=+e.target.value;saveStats();syncUI();};
+$('rSpr').oninput=e=>{C.spr=+e.target.value;saveStats();syncUI();render();};
+$('cPress').onchange=e=>{C.press=e.target.checked;};
+$('cGeo').onchange=e=>{C.geo=e.target.checked;};
+$('rLos').oninput=e=>{stopSim();const n=+e.target.value,d=n-C.los;C.los=n;for(const p of players){p.y=cy(p.y+d);p.zy=cy(p.zy+d);for(const q of p.route)q.y=cy(q.y+d);}syncUI();render();};
+$('rW').oninput=e=>{stopSim();const o=C.w;C.w=+e.target.value;const r=C.w/o;for(const p of players){p.x=cx(p.x*r);p.zx=cx(p.zx*r);for(const q of p.route)q.x=cx(q.x*r);}saveStats();syncUI();render();};
+$('rEz').oninput=e=>{stopSim();C.ez=+e.target.value;saveStats();syncUI();render();};
+
+const gS=()=>players.find(p=>p.id===C.sel);
+$('rSpd').oninput=e=>{const p=gS();if(p){p.maxSpeed=+e.target.value;saveStats();syncUI();render();}};
+$('rCod').oninput=e=>{const p=gS();if(p){p.cod=+e.target.value;saveStats();syncUI();render();}};
+$('rRea').oninput=e=>{const p=gS();if(p){p.react=+e.target.value;saveStats();syncUI();render();}};
+$('rFlg').oninput=e=>{const p=gS();if(p){p.flag=+e.target.value/100;saveStats();syncUI();render();}};
+$('sRole').onchange=e=>{stopSim();const p=gS();if(p){p.role=e.target.value;syncUI();render();}};
+$('sManT').onchange=e=>{stopSim();const p=gS();if(p){p.mt=e.target.value;syncUI();render();}};
+$('sLev').onchange=e=>{stopSim();const p=gS();if(p){p.lev=e.target.value;syncUI();render();}};
+$('rZR').oninput=e=>{stopSim();const p=gS();if(p){p.zr=+e.target.value;syncUI();render();}};
+$('btnSyncTeam').onclick=()=>{const s=gS();if(!s)return;for(const p of players)if(p.side===s.side){p.maxSpeed=s.maxSpeed;p.cod=s.cod;p.react=s.react;p.flag=s.flag;}saveStats();syncUI();render();};
+$('btnRstStat').onclick=()=>{rStats={};try{localStorage.removeItem('f7v31_ros');}catch(_){}loadOff(C.play);loadDef(C.def);};
+addEventListener('resize',render);
+
+loadOff('y_cross');loadDef('user_custom');
+})();
+</script>
+</body>
+</html>

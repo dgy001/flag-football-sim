@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>7v7 腰旗橄榄球 第一人称 3D 多人联机模拟器 v5.0</title>
+<style>
+:root{--bg:#060a12;--p1:rgba(15,23,42,.92);--p2:rgba(10,15,28,.95);--bd:#273854;--tx:#e2e8f0;--mu:#94a3b8;--ac:#38bdf8;--gd:#facc15;--gn:#22c55e;--or:#f97316;--rd:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;height:100vh;width:100vw}
+#canvasWrap{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+
+/* HUD */
+.hud-top{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--p1);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:10px;padding:6px 14px;z-index:10;font-size:12px;box-shadow:0 8px 25px rgba(0,0,0,.5)}
+.score{font-family:ui-monospace,monospace;font-weight:800;font-size:15px}
+.pill{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(56,189,248,.16);color:var(--ac);border:1px solid rgba(56,189,248,.35)}
+.pill.warn{background:rgba(249,115,22,.18);color:#fdba74;border-color:rgba(249,115,22,.4)}
+.pill.gn{background:rgba(34,197,94,.18);color:#4ade80;border-color:rgba(34,197,94,.4)}
+
+.hud-bottom{position:fixed;bottom:14px;left:14px;display:flex;flex-direction:column;gap:6px;z-index:10;pointer-events:none}
+.stam-box{background:var(--p1);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;width:240px}
+.stam-bar{height:6px;background:#090d16;border-radius:99px;overflow:hidden;margin-top:4px}
+.stam-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);width:100%;transition:width .06s}
+.keys-bar{display:flex;flex-wrap:wrap;gap:5px;max-width:540px}
+.kbadge{background:var(--p1);border:1px solid var(--bd);border-radius:6px;padding:3px 7px;font-size:11px;color:#cbd5e1}
+.kbadge b{color:var(--gd);font-family:ui-monospace,monospace}
+
+.hud-events{position:fixed;top:62px;right:14px;width:260px;display:flex;flex-direction:column;gap:4px;z-index:10;pointer-events:none}
+.ev-toast{background:var(--p1);border-left:3px solid var(--ac);padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:600}
+
+/* Crosshair & Reticle */
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:9;display:flex;flex-direction:column;align-items:center}
+.ch-dot{width:8px;height:8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.8)}
+.ch-ring{width:34px;height:34px;border-radius:50%;border:2px solid rgba(250,204,21,.85);margin-top:-21px;display:none}
+.ch-ring.pull{border-color:#22c55e;box-shadow:0 0 12px rgba(34,197,94,.7)}
+.ch-ring.catch{border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.7)}
+#chargeWrap{width:76px;height:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.3);border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+#chargeFill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)}
+#reticleHint{margin-top:6px;font-size:11px;font-weight:700;color:#fde047;text-shadow:0 1px 4px #000;white-space:nowrap}
+
+#ballArrow{position:fixed;z-index:9;pointer-events:none;background:rgba(250,204,21,.92);color:#0f172a;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#pressureVignette{position:fixed;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 90px rgba(239,68,68,0);transition:box-shadow .12s}
+
+/* Center Lock Prompt */
+#lockPrompt{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(2,132,199,.92);color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;z-index:11;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+
+/* Tactical Drawer / Lobby / Post-Play Modal */
+#panel{position:fixed;top:56px;left:14px;width:430px;max-height:calc(100vh - 80px);overflow-y:auto;background:var(--p2);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:12px;padding:12px;z-index:20;box-shadow:0 16px 40px rgba(0,0,0,.7)}
+#panel.hidden{display:none}
+.sec{background:rgba(15,23,42,.8);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;margin-bottom:9px}
+.st{font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px}
+button{background:#1d2b44;color:var(--tx);border:1px solid var(--bd);padding:5px 8px;border-radius:6px;font-size:11.5px;cursor:pointer;font-weight:600}
+button:hover{background:#2a3e61}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0284c7;border-color:#38bdf8;color:#fff}
+button.success{background:#15803d;border-color:#22c55e;color:#fff}
+button.warn{background:#c2410c;border-color:#f97316;color:#fff}
+button.active{background:#0284c7;border-color:#7dd3fc;color:#fff}
+button.slot-btn{font-size:10.8px;padding:5px 4px;text-align:center}
+button.slot-mine{outline:2px solid var(--gd);background:#0369a1;color:#fff}
+button.slot-occ{border-color:#22c55e;color:#bbf7d0}
+input[type=text],select{width:100%;background:#070b14;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:5px 7px;font-size:11.5px}
+.tiny{font-size:10.5px;color:var(--mu);line-height:1.4}
+.dg{font-size:11.5px;line-height:1.45;padding:7px 9px;border-radius:6px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.1);color:#bae6fd;margin-bottom:7px}
+.dg.ok{border-color:#22c55e;background:rgba(34,197,94,.12);color:#bbf7d0}
+
+#postBar{position:fixed;bottom:16px;right:14px;width:400px;background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;z-index:19;display:none;box-shadow:0 14px 36px rgba(0,0,0,.7)}
+
+/* QB Passing Assist Bar */
+#qbPassBar{position:fixed;bottom:14px;right:14px;background:var(--p1);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;z-index:10;display:none;flex-direction:column;gap:6px;max-width:470px;pointer-events:auto;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+.qb-pass-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#cbd5e1}
+.qb-mode-pill{padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;cursor:pointer;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.qb-mode-pill.free{background:rgba(250,204,21,.16);color:#fde047;border-color:rgba(250,204,21,.45)}
+.qb-rec-chips{display:flex;flex-wrap:wrap;gap:5px}
+.qb-chip{display:flex;align-items:center;gap:4px;background:#0b1220;border:1px solid var(--bd);border-radius:6px;padding:4px 7px;font-size:11px;font-weight:700;color:#e2e8f0}
+.qb-chip b{color:var(--gd);font-family:ui-monospace,monospace}
+.qb-chip.locked{border-color:#facc15;background:rgba(250,204,21,.18);box-shadow:0 0 10px rgba(250,204,21,.35)}
+.qb-dot{width:8px;height:8px;border-radius:50%;background:#64748b}
+.qb-dot.open{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.qb-dot.mid{background:#facc15}
+.qb-dot.tight{background:#ef4444}
+</style>
+</head>
+<body>
+<div id="canvasWrap"></div>
+<div id="pressureVignette"></div>
+
+<div class="hud-top">
+  <div><span style="color:#60a5fa;font-weight:700">蓝攻</span> <span class="score" id="hudScore">0 : 0</span> <span style="color:#f87171;font-weight:700">红防</span></div>
+  <div id="hudSit" style="font-weight:700;color:#fde047">等待开球</div>
+  <span class="pill" id="hudSlot">未入座</span>
+  <span class="pill gn" id="hudConn">连接中...</span>
+  <button id="btnGo2D" style="padding:3px 8px;font-size:11px;background:#581c87;border-color:#c084fc;color:#f3e8ff">① 回 2D 布阵</button>
+  <span class="pill" style="background:rgba(250,204,21,.16);color:#fde047;border-color:rgba(250,204,21,.4)">② 3D 操控 (当前)</span>
+  <button id="btnTogglePanel" style="padding:3px 8px;font-size:11px">📋 选位/战术 (Tab)</button>
+</div>
+
+<div id="lockPrompt">🎯 点击画面进入【纯第一人称】锁定鼠标 · 按 <b>Tab</b> 开关战术选位面板 · <b>Esc</b> 解锁鼠标</div>
+
+<div id="crosshair">
+  <div class="ch-dot"></div>
+  <div class="ch-ring" id="chRing"></div>
+  <div id="chargeWrap"><div id="chargeFill"></div></div>
+  <div id="reticleHint"></div>
+</div>
+<div id="ballArrow">🏈 球在这里</div>
+
+<div class="hud-events" id="hudEvents"></div>
+
+<div class="hud-bottom">
+  <div class="stam-box">
+    <div style="display:flex;justify-content:space-between;font-size:11px">
+      <span id="hudRoleTitle">位置技能</span>
+      <span id="hudStamPct" style="font-family:ui-monospace,monospace;color:#4ade80">体力 100%</span>
+    </div>
+    <div class="stam-bar"><div class="stam-fill" id="hudStamFill"></div></div>
+  </div>
+  <div class="keys-bar" id="hudKeys"></div>
+</div>
+
+<div id="qbPassBar">
+  <div class="qb-pass-head">
+    <span>🏈 传球辅助</span>
+    <span class="qb-mode-pill" id="qbModePill">[Q] 🎯 智能锁人+提前量</span>
+  </div>
+  <div class="qb-rec-chips" id="qbRecChips"></div>
+</div>
+
+<!-- LOBBY / POSITION PICKER / SETTINGS DRAWER -->
+<div id="panel">
+  <div class="sec">
+    <div class="st"><span>🌐 3D 第一人称多人房间</span><button id="btnDrawer2D" style="padding:2px 8px;font-size:11px;background:#581c87;border-color:#c084fc;color:#f3e8ff">📐 去 2D 画战术 →</button></div>
+    <div class="dg" id="lanUrls" style="font-size:11px">正在读取局域网主机地址...</div>
+    <div class="dg ok" id="customPlayBanner" style="display:none;font-size:11px"></div>
+    <div class="g3" style="margin-bottom:6px">
+      <input type="text" id="inRoom" value="FIELD1" placeholder="房间号"/>
+      <input type="text" id="inName" value="同学" placeholder="你的名字"/>
+      <button class="primary" id="btnJoin">🔌 进房</button>
+    </div>
+    <div class="g2" style="margin-bottom:6px">
+      <select id="sMode"><option value="drill">🎯 自由演练 (固定码线反复练)</option><option value="match">🏆 完整比赛 (5码→30码→达阵)</option></select>
+      <select id="sRoster"><option value="dec6">⚡ 12/6实战 (攻8s慢新 vs 防6s)</option><option value="balanced">⚖️ 均衡竞技 (同速 7.0m/s)</option></select>
+    </div>
+    <div class="g2">
+      <select id="sPlay"></select>
+      <select id="sDef"></select>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:6px">
+      <label style="font-size:11px;display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chkAr" checked> 显示 3D AR 路线/防区/空位</label>
+      <div id="drillLosWrap" style="font-size:11px">LOS:<b id="vLos">20</b> <input type="range" id="rLos" min="5" max="54" value="20" style="width:75px;vertical-align:middle"/></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="st"><span>🏃 抢占场上位置（未选位置由 AI 补齐）</span><span class="tiny" id="lblOnline">0 人在线</span></div>
+    <div class="tiny" style="margin-bottom:3px;color:#93c5fd">进攻组 (蓝队)：</div>
+    <div class="g4" id="offSlots" style="margin-bottom:6px"></div>
+    <div class="tiny" style="margin-bottom:3px;color:#fca5a5">防守组 (红队)：</div>
+    <div class="g4" id="defSlots" style="margin-bottom:6px"></div>
+    <div class="g3">
+      <button id="btnSpec">👀 观战</button>
+      <button id="btnSwap">⇄ 互换攻防</button>
+      <button id="btnReset">🔄 重置比分</button>
+    </div>
+  </div>
+
+  <div class="g2">
+    <button class="success" id="btnHike" style="padding:8px">📣 开球 HIKE (QB按Space)</button>
+    <button class="primary" id="btnEnterFPS" style="padding:8px">🎯 进入第一人称视角</button>
+  </div>
+</div>
+
+<!-- POST-PLAY COACHING GRADE & MULTI-POV REPLAY -->
+<div id="postBar">
+  <div class="st"><span id="postTitle">本档结果</span><button onclick="document.getElementById('postBar').style.display='none'" style="padding:2px 6px;font-size:10px">✕</button></div>
+  <div class="dg ok" id="postSummary">—</div>
+  <div id="postGrades" class="tiny" style="margin-bottom:8px"></div>
+  <div class="g2" style="margin-bottom:6px">
+    <select id="sReplayPov"></select>
+    <div style="display:flex;gap:4px">
+      <button class="sm" id="btnReplay1x" style="flex:1">▶ 原速复盘</button>
+      <button class="sm" id="btnReplaySlow" style="flex:1">0.5× 慢放</button>
+    </div>
+  </div>
+  <div id="xpChoiceBox" class="g2" style="display:none;margin-bottom:6px">
+    <button class="primary" id="btnXp1">🎯 打 1 分附加分 (5码)</button>
+    <button class="warn" id="btnXp2">🔥 打 2 分附加分 (10码)</button>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="success" id="btnNextSnap" style="flex:1;padding:7px">⏭️ 准备下一档 (进入列阵)</button>
+    <button id="btnPost2D" style="padding:7px 10px;background:#581c87;border-color:#c084fc;color:#f3e8ff">📐 回 2D 布下一档</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import './engine.js';
+const E = globalThis.FlagEngine;
+
+const $=id=>document.getElementById(id);
+const YM=E.YM, MY=E.MY, FLEN=E.FLEN;
+let curW=30, curEz=12, curWM=curW*YM;
+const urlParams=new URLSearchParams(location.search);
+const initRoom=(urlParams.get('room')||'FIELD1').trim().toUpperCase().slice(0,12)||'FIELD1';
+const from2d=urlParams.get('from2d')==='1';
+let storedName='同学', storedSlot='';
+try{
+  storedName=localStorage.getItem('flag3d_name')||'同学';
+  storedSlot=localStorage.getItem('flag3d_slot')||'';
+}catch(_){}
+const initName=(urlParams.get('name')||storedName||'同学').trim().slice(0,14)||'同学';
+const initPreferredSlot=(urlParams.get('slot')||storedSlot||'').trim();
+$('inRoom').value=initRoom;
+$('inName').value=initName;
+
+// ===================== SOUND SYNTHESIZER (OFFLINE WEB AUDIO) =====================
+let audioCtx=null, muted=false;
+function beep(freq,dur,type='sine',vol=.12){
+  if(muted)return;
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(_){}
+}
+const sfx={
+  whistle:()=>{beep(2200,.14,'triangle',.1);setTimeout(()=>beep(2450,.22,'triangle',.1),120);},
+  throw:()=>beep(340,.10,'sawtooth',.08),
+  catch:()=>beep(180,.09,'sine',.14),
+  flag:()=>{beep(520,.08,'square',.1);setTimeout(()=>beep(290,.15,'square',.09),70);},
+  td:()=>{beep(523,.12,'triangle',.12);setTimeout(()=>beep(659,.12,'triangle',.12),110);setTimeout(()=>beep(784,.28,'triangle',.14),220);}
+};
+
+// ===================== THREE.JS 3D SCENE =====================
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x07101f);
+scene.fog=new THREE.FogExp2(0x07101f,0.009);
+
+const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,0.08,220);
+camera.rotation.order='YXZ';
+scene.add(camera);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('canvasWrap').appendChild(renderer.domElement);
+
+// Lights
+scene.add(new THREE.HemisphereLight(0xdbeafe,0x14532d,0.85));
+const sun=new THREE.DirectionalLight(0xfffbeb,1.15);
+sun.position.set(18,36,-25);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.near=5;sun.shadow.camera.far=110;
+sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;
+scene.add(sun);
+
+// Paint high-res 30x84 yd Turf CanvasTexture
+function makeTurfTexture(){
+  const c=document.createElement('canvas');c.width=1024;c.height=2867;
+  const x=c.getContext('2d'),EZ_BASE=12,totYd=FLEN+EZ_BASE*2,py=c.height/totYd;
+  for(let y=-EZ_BASE;y<FLEN+EZ_BASE;y+=5){
+    const topY=(FLEN+EZ_BASE-(y+5))*py,h=5*py+1;
+    x.fillStyle=(y<0)?'#1e3a5f':(y>=FLEN?'#14532d':((Math.floor(y/5)%2===0)?'#16803c':'#146c32'));
+    x.fillRect(0,topY,c.width,h);
+  }
+  // White boundary
+  x.strokeStyle='#ffffff';x.lineWidth=10;x.strokeRect(5,5,c.width-10,c.height-10);
+  // Yard lines & numbers
+  x.textAlign='center';x.textBaseline='middle';
+  for(let y=0;y<=FLEN;y+=5){
+    const pyPos=(FLEN+EZ_BASE-y)*py;
+    x.fillStyle=(y===0||y===FLEN)?'#ffffff':(y===30?'rgba(255,255,255,.92)':'rgba(255,255,255,.55)');
+    x.fillRect(0,pyPos-(y===0||y===FLEN||y===30?4:2),c.width,(y===0||y===FLEN||y===30?8:4));
+    if(y>0&&y<FLEN&&y%10===0){
+      const lbl=y===30?'30':String(y>30?60-y:y);
+      x.font='bold 46px monospace';x.fillStyle='rgba(255,255,255,.65)';
+      x.fillText(lbl,110,pyPos);x.fillText(lbl,c.width-110,pyPos);
+    }
+  }
+  x.font='bold 88px sans-serif';x.fillStyle='rgba(255,255,255,.28)';
+  x.fillText('TARGET END ZONE',c.width/2,6*py);
+  x.fillText('OWN END ZONE',c.width/2,(FLEN+EZ_BASE+6)*py);
+  const tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=8;
+  return tex;
+}
+
+const fieldGeo=new THREE.PlaneGeometry(30*YM,(FLEN+24)*YM);
+const fieldMat=new THREE.MeshLambertMaterial({map:makeTurfTexture()});
+const fieldMesh=new THREE.Mesh(fieldGeo,fieldMat);
+fieldMesh.rotation.x=-Math.PI/2;
+fieldMesh.position.set(0,0,-(FLEN/2)*YM);
+fieldMesh.receiveShadow=true;
+scene.add(fieldMesh);
+
+// Stadium floodlight towers
+for(const sx of [-19,19])for(const sz of [5,-27,-58]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.25,14,8),new THREE.MeshLambertMaterial({color:0x334155}));
+  pole.position.set(sx,7,sz);scene.add(pole);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,0.4),new THREE.MeshBasicMaterial({color:0xfef9c3}));
+  lamp.position.set(sx,14,sz);scene.add(lamp);
+}
+
+// LOS & Blitz 3D markers
+const losLine=new THREE.Mesh(new THREE.BoxGeometry(30*YM,0.04,0.14),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+losLine.position.y=0.02;scene.add(losLine);
+const blitzLine=new THREE.Mesh(new THREE.BoxGeometry(30*YM,0.04,0.10),new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.7}));
+blitzLine.position.y=0.02;scene.add(blitzLine);
+
+// Phys (m) <-> Three.js coords (dynamic field width!)
+const p2t=(px,py,pz=0)=>({x:px-curWM/2,y:pz,z:-py});
+function updateFieldDims(w,ez){
+  const nw=Number(w)||30, nez=Number(ez)||12;
+  if(nw===curW&&nez===curEz)return;
+  curW=nw;curEz=nez;curWM=curW*YM;
+  fieldMesh.scale.set(curW/30,(FLEN+curEz*2)/(FLEN+24),1);
+  losLine.scale.x=curW/30;
+  blitzLine.scale.x=curW/30;
+}
+
+// ===================== 3D PLAYER MESHES & FIRST-PERSON VIEWMODEL =====================
+function makeLabelTex(text,bg='#1e293b',fg='#ffffff'){
+  const c=document.createElement('canvas');c.width=256;c.height=64;
+  const x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,256,64);
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=4;x.strokeRect(2,2,252,60);
+  x.fillStyle=fg;x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(text,128,32);
+  return new THREE.CanvasTexture(c);
+}
+
+const playerMeshes=new Map();
+function createPlayerAvatar(id,io){
+  const g=new THREE.Group();
+  const jerseyCol=io?0x2563eb:0xdc2626;
+  const pantsCol=0x0f172a;
+
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.62,0.28),new THREE.MeshLambertMaterial({color:jerseyCol}));
+  torso.position.y=1.18;torso.castShadow=true;g.add(torso);
+
+  // Jersey ID badge on chest & back
+  const jMat=new THREE.MeshBasicMaterial({map:makeLabelTex(id,io?'#1d4ed8':'#b91c1c','#ffffff')});
+  const jFront=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.16),jMat);jFront.position.set(0,1.25,-0.145);jFront.rotation.y=Math.PI;g.add(jFront);
+  const jBack=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.16),jMat);jBack.position.set(0,1.25,0.145);g.add(jBack);
+
+  // Head + Helmet (pivots with yaw!)
+  const headPivot=new THREE.Group();headPivot.position.y=1.56;
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(0.16,14,12),new THREE.MeshLambertMaterial({color:io?0x60a5fa:0xf87171}));
+  helm.position.y=0.10;helm.castShadow=true;headPivot.add(helm);
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.08,0.10),new THREE.MeshBasicMaterial({color:0x0f172a}));
+  visor.position.set(0,0.10,-0.12);headPivot.add(visor);
+  g.add(headPivot);
+
+  // Two Hip Flags!
+  const flagMat=new THREE.MeshBasicMaterial({color:io?0xfacc15:0x38bdf8});
+  const flagL=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.34,0.08),flagMat);flagL.position.set(-0.26,0.78,0);g.add(flagL);
+  const flagR=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.34,0.08),flagMat);flagR.position.set(0.26,0.78,0);g.add(flagR);
+
+  // Arms & Legs
+  const armGeo=new THREE.BoxGeometry(0.13,0.48,0.13),armMat=new THREE.MeshLambertMaterial({color:0xf1c27d});
+  const armL=new THREE.Mesh(armGeo,armMat);armL.position.set(-0.32,1.18,0);g.add(armL);
+  const armR=new THREE.Mesh(armGeo,armMat);armR.position.set(0.32,1.18,0);g.add(armR);
+
+  const legGeo=new THREE.BoxGeometry(0.16,0.68,0.18),legMat=new THREE.MeshLambertMaterial({color:pantsCol});
+  const legL=new THREE.Mesh(legGeo,legMat);legL.position.set(-0.13,0.44,0);legL.castShadow=true;g.add(legL);
+  const legR=new THREE.Mesh(legGeo,legMat);legR.position.set(0.13,0.44,0);legR.castShadow=true;g.add(legR);
+
+  // Floating Overhead Name/Role Sprite + Separation Halo
+  const sprMat=new THREE.SpriteMaterial({map:makeLabelTex(id,io?'rgba(30,58,138,.85)':'rgba(127,29,29,.85)'),transparent:true});
+  const spr=new THREE.Sprite(sprMat);spr.position.y=2.22;spr.scale.set(1.3,0.34,1);g.add(spr);
+
+  const halo=new THREE.Mesh(new THREE.RingGeometry(0.45,0.62,24),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide,transparent:true,opacity:0.75}));
+  halo.rotation.x=-Math.PI/2;halo.position.y=0.05;halo.visible=false;g.add(halo);
+
+  scene.add(g);
+  return{g,headPivot,armL,armR,legL,legR,flagL,flagR,spr,halo,lastTag:id};
+}
+
+// First-Person Hands & Football Viewmodel attached to camera
+const vmGroup=new THREE.Group();
+const vmArmL=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.11,0.42),new THREE.MeshLambertMaterial({color:0xf1c27d}));
+vmArmL.position.set(-0.26,-0.26,-0.38);vmGroup.add(vmArmL);
+const vmArmR=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.11,0.42),new THREE.MeshLambertMaterial({color:0xf1c27d}));
+vmArmR.position.set(0.26,-0.25,-0.38);vmGroup.add(vmArmR);
+
+function createFootballMesh(){
+  const bg=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),new THREE.MeshLambertMaterial({color:0x854d0e}));
+  body.scale.set(0.85,0.85,1.55);body.castShadow=true;bg.add(body);
+  const laces=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.02,0.14),new THREE.MeshBasicMaterial({color:0xfefce8}));
+  laces.position.y=0.09;bg.add(laces);
+  return bg;
+}
+const vmBall=createFootballMesh();vmBall.position.set(0.22,-0.16,-0.46);vmBall.rotation.set(0.2,-0.3,0.2);
+vmGroup.add(vmBall);
+camera.add(vmGroup);
+
+// World 3D Football + Shadow + Catch-Radius Landing Target + Live QB Aim Arc
+const worldBall=createFootballMesh();scene.add(worldBall);
+const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(0.24,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.45}));
+ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=0.02;scene.add(ballShadow);
+
+// In-flight ball arrival markers matching exact engine CATCH_CORE_R / CATCH_MAX_R
+const flightTargetGroup=new THREE.Group();flightTargetGroup.visible=false;scene.add(flightTargetGroup);
+const flightCoreRing=new THREE.Mesh(new THREE.RingGeometry(E.CATCH_CORE_R-0.08,E.CATCH_CORE_R,36),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide,transparent:true,opacity:0.88}));
+flightCoreRing.rotation.x=-Math.PI/2;flightCoreRing.position.y=0.04;flightTargetGroup.add(flightCoreRing);
+const flightOuterRing=new THREE.Mesh(new THREE.RingGeometry(E.CATCH_MAX_R-0.06,E.CATCH_MAX_R,40),new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide,transparent:true,opacity:0.55}));
+flightOuterRing.rotation.x=-Math.PI/2;flightOuterRing.position.y=0.03;flightTargetGroup.add(flightOuterRing);
+const flightStem=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,E.HC,8),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:0.45}));
+flightStem.position.y=E.HC*0.5;flightTargetGroup.add(flightStem);
+const flightChestOrb=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,10),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:0.8}));
+flightChestOrb.position.y=E.HC;flightTargetGroup.add(flightChestOrb);
+
+// Live QB 3D Trajectory Arc + Chest Catch Marker
+const aimGroup=new THREE.Group();aimGroup.visible=false;scene.add(aimGroup);
+const aimArcMat=new THREE.LineBasicMaterial({color:0x4ade80,transparent:true,opacity:0.9});
+const aimArcGeo=new THREE.BufferGeometry().setFromPoints(Array.from({length:25},()=>new THREE.Vector3()));
+const aimArcLine=new THREE.Line(aimArcGeo,aimArcMat);aimGroup.add(aimArcLine);
+const aimDots=[];
+const aimDotGeo=new THREE.SphereGeometry(0.08,8,8);
+const aimDotMat=new THREE.MeshBasicMaterial({color:0x4ade80});
+for(let i=0;i<12;i++){const d=new THREE.Mesh(aimDotGeo,aimDotMat);aimGroup.add(d);aimDots.push(d);}
+const aimCoreMat=new THREE.MeshBasicMaterial({color:0x4ade80,side:THREE.DoubleSide,transparent:true,opacity:0.88});
+const aimCoreRing=new THREE.Mesh(new THREE.RingGeometry(E.CATCH_CORE_R-0.08,E.CATCH_CORE_R,36),aimCoreMat);
+aimCoreRing.rotation.x=-Math.PI/2;aimCoreRing.position.y=0.05;aimGroup.add(aimCoreRing);
+const aimMaxRing=new THREE.Mesh(new THREE.RingGeometry(E.CATCH_MAX_R-0.05,E.CATCH_MAX_R,40),new THREE.MeshBasicMaterial({color:0x38bdf8,side:THREE.DoubleSide,transparent:true,opacity:0.45}));
+aimMaxRing.rotation.x=-Math.PI/2;aimMaxRing.position.y=0.04;aimGroup.add(aimMaxRing);
+const aimChestBeam=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,E.HC,8),new THREE.MeshBasicMaterial({color:0x4ade80,transparent:true,opacity:0.5}));
+aimChestBeam.position.y=E.HC*0.5;aimGroup.add(aimChestBeam);
+const aimChestOrb=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,10),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.9}));
+aimChestOrb.position.y=E.HC;aimGroup.add(aimChestOrb);
+
+// AR Route & Zone Group (renders actual 2D custom layouts + hand-drawn defender routes!)
+const arGroup=new THREE.Group();scene.add(arGroup);
+let lastArSig='';
+function rebuildARGuides(state){
+  while(arGroup.children.length)arGroup.remove(arGroup.children[0]);
+  if(!state||!state.arGuides)return;
+  const offD=state.offLayout||E.getOffData(state.play,curW,state.los,curEz);
+  const defD=state.defLayout||E.getDefData(state.def,curW,state.los,curEz,offD.tgt,offD.offs);
+  const showOff=(!mySlot||state.slots.off.includes(mySlot)||mySlot==='SPEC');
+  const showDef=(!mySlot||state.slots.def.includes(mySlot)||mySlot==='SPEC');
+
+  if(showOff)for(const o of offD.offs){
+    if(!o.rt||!o.rt.length)continue;
+    const pts=[o,...o.rt].map(p=>{const v=p2t(p.x*YM,p.y*YM,0.08);return new THREE.Vector3(v.x,v.y,v.z);});
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);
+    const col=(o.id===offD.tgt)?0xfacc15:0x38bdf8;
+    arGroup.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0.85})));
+    const endP=pts[pts.length-1];
+    const dot=new THREE.Mesh(new THREE.CircleGeometry(0.32,16),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));
+    dot.rotation.x=-Math.PI/2;dot.position.copy(endP);arGroup.add(dot);
+  }
+  if(showDef)for(const d of defD){
+    if(['zone','match','robber','contain'].includes(d.role)){
+      const v=p2t(d.zx*YM,d.zy*YM,0.06);
+      const rg=new THREE.Mesh(new THREE.RingGeometry(d.zr*YM-0.12,d.zr*YM,36),new THREE.MeshBasicMaterial({color:0xf87171,side:THREE.DoubleSide,transparent:true,opacity:0.38}));
+      rg.rotation.x=-Math.PI/2;rg.position.set(v.x,v.y,v.z);arGroup.add(rg);
+    }else if(d.role==='custom'&&d.rt&&d.rt.length){
+      const pts=[d,...d.rt].map(p=>{const v=p2t(p.x*YM,p.y*YM,0.08);return new THREE.Vector3(v.x,v.y,v.z);});
+      const geo=new THREE.BufferGeometry().setFromPoints(pts);
+      arGroup.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xfb7185,transparent:true,opacity:0.82})));
+    }
+  }
+}
+
+// ===================== NETWORKING & FPS INPUT STATE =====================
+let ws=null,mySlot=initPreferredSlot||'QB',fpsState=null,curSnap=null,replayData=null,replayIdx=0,replayPlaying=false,replaySpeed=1,replayPov=null;
+let myYaw=0,myPitch=-0.04,charging=false,chargeStart=0,walkPhase=0;
+let qbAimMode='lock'; // 'lock' (Smart Target-Lock + Lead) | 'free' (Crosshair Ground Point-and-Place)
+let curAim=null,lockedFreeSpot=null,lastChipT=0;
+const keys={};
+
+function persistPrefs(){
+  try{
+    localStorage.setItem('flag3d_name',$('inName').value.trim()||'同学');
+    if(mySlot)localStorage.setItem('flag3d_slot',mySlot);
+  }catch(_){}
+}
+function goTo2DSetup(){
+  persistPrefs();
+  if(document.pointerLockElement)document.exitPointerLock();
+  const room=(fpsState?.room||$('inRoom').value||initRoom||'FIELD1').trim().toUpperCase();
+  location.href=`/?from3d=1&room=${encodeURIComponent(room)}`;
+}
+$('btnGo2D').onclick=goTo2DSetup;
+$('btnDrawer2D').onclick=goTo2DSetup;
+$('btnPost2D').onclick=goTo2DSetup;
+$('btnTogglePanel').onclick=()=>{
+  const h=$('panel').classList.toggle('hidden');
+  if(!h&&document.pointerLockElement)document.exitPointerLock();
+};
+$('inName').onchange=persistPrefs;
+
+function setQbAimMode(mode){
+  qbAimMode=mode==='free'?'free':'lock';
+  const pill=$('qbModePill');
+  if(qbAimMode==='free'){
+    pill.textContent='[Q] 🎯 准星指哪打哪';
+    pill.classList.add('free');
+  }else{
+    pill.textContent='[Q] 🎯 智能锁人+提前量';
+    pill.classList.remove('free');
+  }
+}
+$('qbModePill').onclick=()=>setQbAimMode(qbAimMode==='lock'?'free':'lock');
+
+function connectWs(){
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(`${proto}//${location.host}/ws3d`);
+  ws.onopen=()=>{
+    $('hudConn').textContent='🟢 已连接 3D 主机';$('hudConn').className='pill gn';
+    ws.send(JSON.stringify({type:'JOIN',room:$('inRoom').value,name:$('inName').value,preferredSlot:initPreferredSlot}));
+  };
+  ws.onclose=()=>{$('hudConn').textContent='🔴 连接断开';$('hudConn').className='pill warn';};
+  ws.onmessage=ev=>{
+    let msg;try{msg=JSON.parse(ev.data);}catch(_){return;}
+    if(msg.type==='FPS_WELCOME'){
+      mySlot=msg.slot;fpsState=msg.state;if(msg.snap)curSnap=msg.snap;
+      updateFieldDims(fpsState.w,fpsState.ez);
+      persistPrefs();
+      if(from2d){
+        $('panel').classList.add('hidden');
+        $('lockPrompt').innerHTML='✅ 已载入 2D 战术 · 点击画面进入【纯第一人称】 · 按 <b>Space</b> 开球 HIKE!';
+      }
+      resetCameraToSlot();syncLobbyUI();rebuildARGuides(fpsState);
+    }else if(msg.type==='FPS_SLOT_SET'){
+      mySlot=msg.slot;persistPrefs();resetCameraToSlot();syncLobbyUI();rebuildARGuides(fpsState);
+    }else if(msg.type==='FPS_STATE'){
+      const prevPhase=fpsState?.phase;
+      fpsState=msg;
+      updateFieldDims(msg.w,msg.ez);
+      if(msg.phase==='PRE_SNAP'&&prevPhase!=='PRE_SNAP'){
+        replayPlaying=false;charging=false;lockedFreeSpot=null;sfx.whistle();
+        $('postBar').style.display='none';
+        resetCameraToSlot();
+      }
+      if(msg.phase==='LIVE'&&prevPhase==='PRE_SNAP'){
+        charging=false;lockedFreeSpot=null;sfx.whistle();
+        $('panel').classList.add('hidden');
+      }
+      const arSig=JSON.stringify([msg.los,msg.w,msg.ez,msg.play,msg.def,msg.customOffName,msg.customDefName,msg.arGuides,mySlot,msg.offLayout?.tgt,msg.offLayout?.offs,msg.defLayout]);
+      if(arSig!==lastArSig){lastArSig=arSig;rebuildARGuides(msg);}
+      syncLobbyUI();
+    }else if(msg.type==='FPS_SNAP'){
+      if(!replayPlaying){
+        curSnap=msg.snap;
+        handleSnapEvents(curSnap.ev);
+      }
+    }else if(msg.type==='FPS_PLAY_END'){
+      fpsState=msg.state;
+      charging=false;lockedFreeSpot=null;
+      replayData=msg.replayFrames||[];
+      if(msg.result?.out==='TD')sfx.td();else if(msg.result?.out==='FLAG'||msg.result?.out==='SACK')sfx.flag();
+      if(document.pointerLockElement)document.exitPointerLock();
+      showPostPlay(msg.result,msg.grades);
+      syncLobbyUI();
+    }else if(msg.type==='FPS_ERROR'){
+      toastEvent(msg.text,'#ef4444');
+    }
+  };
+}
+
+let seenEvs=new Set();
+function handleSnapEvents(evs){
+  if(!evs)return;
+  for(const v of evs){
+    const k=v.t+'@'+v.x;
+    if(!seenEvs.has(k)){
+      seenEvs.add(k);
+      if(v.t.includes('出手'))sfx.throw();
+      if(v.t.includes('接球'))sfx.catch();
+      if(v.t.includes('拔旗')||v.t.includes('SACK'))sfx.flag();
+      toastEvent(v.t,v.c);
+    }
+  }
+  if(seenEvs.size>40)seenEvs.clear();
+}
+function toastEvent(txt,col='#38bdf8'){
+  const el=document.createElement('div');el.className='ev-toast';el.style.borderLeftColor=col;el.textContent=txt;
+  $('hudEvents').prepend(el);setTimeout(()=>el.remove(),2600);
+}
+
+function resetCameraToSlot(){
+  if(!fpsState)return;
+  const isDef=fpsState.slots.def.includes(mySlot);
+  myYaw=isDef?Math.PI:0;myPitch=-0.04;
+}
+
+function sendInput(extra={}){
+  if(!ws||ws.readyState!==1||mySlot==='SPEC'||replayPlaying)return;
+  const fwd=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+  const right=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  ws.send(JSON.stringify({
+    type:'INPUT',
+    fwd,right,yaw:myYaw,pitch:myPitch,
+    sprint:!!(keys.ShiftLeft||keys.ShiftRight),
+    ...extra
+  }));
+}
+
+// Continuous 30Hz input stream while connected
+setInterval(()=>{
+  if(fpsState&&(fpsState.phase==='LIVE'||fpsState.phase==='PRE_SNAP')&&mySlot!=='SPEC'&&!replayPlaying){
+    sendInput();
+  }
+},33);
+
+// ===================== POINTER LOCK & KEYBOARD / MOUSE =====================
+renderer.domElement.addEventListener('click',()=>{
+  if(replayPlaying)return;
+  if(!document.pointerLockElement&&$('panel').classList.contains('hidden'))renderer.domElement.requestPointerLock();
+  else if(!document.pointerLockElement&&fpsState&&fpsState.phase!=='POST_PLAY'){
+    $('panel').classList.add('hidden');
+    renderer.domElement.requestPointerLock();
+  }
+});
+$('btnEnterFPS').onclick=()=>{$('panel').classList.add('hidden');renderer.domElement.requestPointerLock();};
+$('lockPrompt').onclick=()=>{$('panel').classList.add('hidden');renderer.domElement.requestPointerLock();};
+
+document.addEventListener('pointerlockchange',()=>{
+  const locked=document.pointerLockElement===renderer.domElement;
+  $('lockPrompt').style.display=locked?'none':'block';
+});
+
+addEventListener('mousemove',e=>{
+  if(document.pointerLockElement!==renderer.domElement)return;
+  myYaw-=e.movementX*0.0022;
+  myPitch=Math.max(-1.15,Math.min(1.15,myPitch-e.movementY*0.0020));
+});
+
+addEventListener('mousedown',e=>{
+  if(document.pointerLockElement!==renderer.domElement||!fpsState||fpsState.phase!=='LIVE')return;
+  if(e.button===0){
+    if(mySlot==='QB'&&curSnap&&curSnap.b[0]===0&&curSnap.b[1]===0){
+      charging=true;chargeStart=performance.now();
+      lockedFreeSpot=(qbAimMode==='free'&&curAim)?{tx:curAim.tx,ty:curAim.ty}:null;
+    }else if(fpsState.slots.off.includes(mySlot)&&mySlot!=='QB'){
+      sendInput({catchAct:true});
+    }else if(fpsState.slots.def.includes(mySlot)){
+      sendInput({pullAct:true});
+    }
+  }else if(e.button===2){
+    if(mySlot==='QB')sendInput({fakeAct:true});
+  }
+});
+addEventListener('mouseup',e=>{
+  if(e.button===0&&charging){
+    const heldMs=performance.now()-chargeStart;
+    charging=false;
+    const loft=heldMs<140?0:Math.min(1,(heldMs-140)/640);
+    if(qbAimMode==='lock'&&curAim&&curAim.lockedId){
+      sendInput({throwTarget:{id:curAim.lockedId,loft}});
+    }else if(curAim){
+      const tx=lockedFreeSpot?lockedFreeSpot.tx:curAim.tx;
+      const ty=lockedFreeSpot?lockedFreeSpot.ty:curAim.ty;
+      sendInput({throwPoint:{tx,ty,loft}});
+    }else{
+      sendInput({throwRel:{yaw:myYaw,pitch:Math.max(-0.15,myPitch+0.12),charge:0.75}});
+    }
+    lockedFreeSpot=null;
+    $('chargeWrap').style.display='none';
+  }
+});
+addEventListener('contextmenu',e=>e.preventDefault());
+
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  keys[e.code]=true;
+  if(e.code==='Tab'){
+    e.preventDefault();
+    const h=$('panel').classList.toggle('hidden');
+    if(!h&&document.pointerLockElement)document.exitPointerLock();
+    return;
+  }
+  if(e.code==='KeyH'&&fpsState){
+    ws.send(JSON.stringify({type:'CONFIG',arGuides:!fpsState.arGuides}));
+  }
+  if(e.code==='KeyQ'&&mySlot==='QB'){
+    setQbAimMode(qbAimMode==='lock'?'free':'lock');
+  }
+  if(e.code==='KeyM')muted=!muted;
+
+  if(!fpsState)return;
+  if(fpsState.phase==='PRE_SNAP'&&(e.code==='Space'||e.code==='KeyE')){
+    e.preventDefault();
+    if(mySlot==='QB'||mySlot!=='SPEC')ws.send(JSON.stringify({type:'HIKE'}));
+    return;
+  }
+  if(fpsState.phase==='LIVE'){
+    if(e.code==='Space'){
+      e.preventDefault();
+      if(fpsState.slots.off.includes(mySlot)&&mySlot!=='QB')sendInput({cut:true});
+      else if(fpsState.slots.def.includes(mySlot))sendInput({jumpAct:true});
+    }
+    if(e.code==='KeyE'){
+      if(fpsState.slots.off.includes(mySlot)&&mySlot!=='QB')sendInput({catchAct:true});
+      else if(fpsState.slots.def.includes(mySlot))sendInput({jumpAct:true});
+    }
+    if(e.code==='KeyF'){
+      if(mySlot==='QB')sendInput({handoffAct:true});
+      else if(fpsState.slots.def.includes(mySlot))sendInput({pullAct:true});
+    }
+    if(mySlot==='QB'){
+      const qMap={Digit1:'WR1',Digit2:'WR2',Digit3:'WR3',Digit4:'WR4',Digit5:'RB',Digit6:'C'};
+      if(qMap[e.code])sendInput({quickTgt:qMap[e.code],quickLoft:!!(keys.ShiftLeft||keys.ShiftRight)});
+    }
+  }
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+
+// ===================== UI SYNC (LOBBY & POST-PLAY) =====================
+function initDropdowns(){
+  $('sPlay').innerHTML=Object.entries(E.PLAY_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('sDef').innerHTML=Object.entries(E.DEF_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+}
+initDropdowns();
+
+function syncLobbyUI(){
+  if(!fpsState)return;
+  const st=fpsState;
+  $('hudScore').textContent=`${st.score.off} : ${st.score.def}`;
+  const sit=st.mode==='drill'?`演练 @ ${st.los}码`:(st.isXP?`${st.xpPts}分附加分 @ ${st.los}码`:`第${st.down}档 ${st.gotMid?'冲达阵':'过30码'} @ ${st.los}码`);
+  $('hudSit').textContent=`${sit} · ${st.phase}`;
+  $('hudSlot').textContent=mySlot==='SPEC'?'👀 观战':`你的位置: ${mySlot}`;
+  $('lblOnline').textContent=`${st.clientCount} 人在线`;
+
+  const hasCustom=!!(st.customOffName||st.customDefName);
+  $('customPlayBanner').style.display=hasCustom?'block':'none';
+  if(hasCustom){
+    $('customPlayBanner').textContent=`📐 当前已载入 2D 布阵：${st.customOffName||st.play} vs ${st.customDefName||st.def}`;
+  }
+
+  $('sMode').value=st.mode;$('sRoster').value=st.rosterPreset;$('sPlay').value=st.play;$('sDef').value=st.def;
+  $('chkAr').checked=st.arGuides;$('drillLosWrap').style.display=st.mode==='drill'?'block':'none';
+  $('rLos').value=st.los;$('vLos').textContent=st.los;
+
+  const mkSlotBtn=(id,isOff)=>{
+    const occ=st.occupants[id];
+    const cls=id===mySlot?'slot-btn slot-mine':(occ?'slot-btn slot-occ':'slot-btn');
+    const lbl=occ?`${id}\n(${occ})`:`${id} [AI]`;
+    return`<button class="${cls}" onclick="claimSlot('${id}')">${lbl}</button>`;
+  };
+  $('offSlots').innerHTML=st.slots.off.map(id=>mkSlotBtn(id,true)).join('');
+  $('defSlots').innerHTML=st.slots.def.map(id=>mkSlotBtn(id,false)).join('');
+
+  $('qbPassBar').style.display=(mySlot==='QB'&&st.phase!=='POST_PLAY')?'flex':'none';
+
+  // Dynamic Bottom Keys Help
+  if(mySlot==='QB'){
+    $('hudRoleTitle').textContent='QB 指挥官';
+    $('hudKeys').innerHTML=`<div class="kbadge"><b>Space</b> 开球</div><div class="kbadge"><b>Q</b> 锁人/指哪打哪</div><div class="kbadge"><b>轻点左键</b> 平快直传</div><div class="kbadge"><b>按住左键</b> 抬弧挑传</div><div class="kbadge"><b>1-6</b> 快捷键</div><div class="kbadge"><b>右键</b> 假传</div><div class="kbadge"><b>F</b> 交递RB</div>`;
+  }else if(st.slots.off.includes(mySlot)){
+    $('hudRoleTitle').textContent=`接球手 ${mySlot}`;
+    $('hudKeys').innerHTML=`<div class="kbadge"><b>WASD</b> 跑位</div><div class="kbadge"><b>Shift</b> 冲刺</div><div class="kbadge"><b>Space</b> 急停切角</div><div class="kbadge"><b>左键 / E</b> 黄圈内稳接/飞扑</div><div class="kbadge"><b>H</b> AR路线</div>`;
+  }else if(st.slots.def.includes(mySlot)){
+    $('hudRoleTitle').textContent=`防守 ${mySlot}`;
+    $('hudKeys').innerHTML=`<div class="kbadge"><b>WASD</b> 跟防</div><div class="kbadge"><b>Shift</b> 加速</div><div class="kbadge"><b>左键 / F</b> 扑拔腰旗</div><div class="kbadge"><b>Space / E</b> 起跳拍球/抄截</div>`;
+  }else{
+    $('hudRoleTitle').textContent='观战模式';
+    $('hudKeys').innerHTML=`<div class="kbadge"><b>WASD</b> 自由飞行</div><div class="kbadge"><b>Tab</b> 选位置加入</div>`;
+  }
+}
+
+window.claimSlot=slot=>ws&&ws.send(JSON.stringify({type:'CLAIM_SLOT',slot,name:$('inName').value}));
+$('btnJoin').onclick=()=>{if(ws)ws.send(JSON.stringify({type:'JOIN',room:$('inRoom').value,name:$('inName').value,preferredSlot:mySlot}));};
+$('btnSpec').onclick=()=>window.claimSlot('SPEC');
+$('btnSwap').onclick=()=>ws&&ws.send(JSON.stringify({type:'SWAP_TEAMS'}));
+$('btnReset').onclick=()=>ws&&ws.send(JSON.stringify({type:'RESET_MATCH'}));
+$('btnHike').onclick=()=>ws&&ws.send(JSON.stringify({type:'HIKE'}));
+$('sMode').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',mode:e.target.value}));
+$('sRoster').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',rosterPreset:e.target.value}));
+$('sPlay').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',play:e.target.value}));
+$('sDef').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',def:e.target.value}));
+$('chkAr').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',arGuides:e.target.checked}));
+$('rLos').oninput=e=>{$('vLos').textContent=e.target.value;};
+$('rLos').onchange=e=>ws&&ws.send(JSON.stringify({type:'CONFIG',los:+e.target.value}));
+
+function showPostPlay(res,grades){
+  $('postBar').style.display='block';
+  $('postSummary').textContent=res?.summary||res?.txt||'回合结束';
+  const gLines=[];
+  if(grades?.players){
+    for(const[id,info]of Object.entries(grades.players))gLines.push(`<b>${id}</b>: ${info.note}`);
+  }
+  $('postGrades').innerHTML=gLines.join('<br>')||'可选择任一队友视角慢放复盘刚才的配合';
+  const allSlots=[...(fpsState?.slots.off||[]),...(fpsState?.slots.def||[])];
+  $('sReplayPov').innerHTML=allSlots.map(id=>`<option value="${id}" ${id===mySlot?'selected':''}>从 ${id} 第一视角复盘</option>`).join('');
+  $('xpChoiceBox').style.display=(fpsState?.pendingXP)?'grid':'none';
+}
+$('btnReplay1x').onclick=()=>{if(!replayData||!replayData.length)return;replayPov=$('sReplayPov').value;replayIdx=0;replaySpeed=1;replayPlaying=true;};
+$('btnReplaySlow').onclick=()=>{if(!replayData||!replayData.length)return;replayPov=$('sReplayPov').value;replayIdx=0;replaySpeed=0.45;replayPlaying=true;};
+$('btnXp1').onclick=()=>ws&&ws.send(JSON.stringify({type:'CHOOSE_XP',pts:1}));
+$('btnXp2').onclick=()=>ws&&ws.send(JSON.stringify({type:'CHOOSE_XP',pts:2}));
+$('btnNextSnap').onclick=()=>{$('postBar').style.display='none';replayPlaying=false;ws&&ws.send(JSON.stringify({type:'NEXT_SNAP'}));};
+
+// ===================== QB AIM & TRAJECTORY PREVIEW SOLVER =====================
+function computeQbAim(qbEnt,loft01){
+  if(!curSnap||!fpsState)return null;
+  const qbS=fpsState.qbS||21.6;
+  const offCfgList=fpsState.offLayout?.offs||[];
+  const occ=fpsState.occupants||{};
+  const recs=[];
+  for(const e of curSnap.e){
+    const[id,px,py,vx,vy,yaw,stam,flags,wi]=e;
+    if(!fpsState.slots.off.includes(id)||id==='QB')continue;
+    let sep=99;
+    for(const d of curSnap.e){
+      if(!fpsState.slots.def.includes(d[0]))continue;
+      sep=Math.min(sep,Math.hypot(d[1]-px,d[2]-py));
+    }
+    const tp=p2t(px,py,1.35);
+    const proj=new THREE.Vector3(tp.x,tp.y,tp.z).project(camera);
+    const screenDist=proj.z<1?Math.hypot(proj.x,proj.y):99;
+    recs.push({id,px,py,vx,vy,wi:wi||0,sep,proj,screenDist});
+  }
+
+  let lockedId=null;
+  let tx=qbEnt.px, ty=qbEnt.py+10;
+
+  if(qbAimMode==='lock'){
+    let best=null,bestC=null;
+    for(const r of recs){
+      if(r.proj.z>=1)continue;
+      if(!bestC||r.screenDist<bestC.screenDist)bestC=r;
+      if(r.screenDist<0.65&&(!best||r.screenDist<best.screenDist))best=r;
+    }
+    const chosen=best||bestC;
+    if(!chosen)return{recs,lockedId:null,laneBlocked:false,outOfRange:false,pass:null,pts:[]};
+    lockedId=chosen.id;
+    const cfgRec=offCfgList.find(o=>o.id===chosen.id);
+    const simE={
+      x:chosen.px,y:chosen.py,vx:chosen.vx,vy:chosen.vy,wi:chosen.wi,
+      ms:cfgRec?.s||6.68,ac:6.5,cod:cfgRec?.c||0.62,
+      rt:(cfgRec?.rt||[]).map(pt=>({x:pt.x*YM,y:pt.y*YM}))
+    };
+    const isH=!!occ[chosen.id];
+    let pd={x:chosen.px,y:chosen.py};
+    let pass=E.solvePassToPoint(qbEnt.px,qbEnt.py,pd.x,pd.y,qbS,loft01);
+    for(let k=0;k<3;k++){
+      pd=E.predPosFromState(simE,pass.T,curW,isH);
+      pass=E.solvePassToPoint(qbEnt.px,qbEnt.py,pd.x,pd.y,qbS,loft01);
+    }
+    tx=pass.tx;ty=pass.ty;
+  }else{
+    if(charging&&lockedFreeSpot){
+      tx=lockedFreeSpot.tx;ty=lockedFreeSpot.ty;
+    }else{
+      const fx=-Math.sin(myYaw),fy=Math.cos(myYaw);
+      const maxR=E.maxThrowRangeM(qbS);
+      const d=myPitch<-0.045?Math.min(maxR,Math.max(2.5,1.68/Math.tan(-myPitch))):maxR;
+      tx=Math.max(0.6,Math.min(curWM-0.6,qbEnt.px+fx*d));
+      ty=Math.max(-curEz*YM+1,Math.min((FLEN+curEz)*YM-1,qbEnt.py+fy*d));
+    }
+    let bd=99;
+    for(const r of recs){
+      const d=Math.hypot(r.px-tx,r.py-ty);
+      if(d<bd&&d<5.0){bd=d;lockedId=r.id;}
+    }
+  }
+
+  const pass=E.solvePassToPoint(qbEnt.px,qbEnt.py,tx,ty,qbS,loft01);
+  const pts=E.sampleTrajectory(qbEnt.px,qbEnt.py,E.H0,pass.bvx,pass.bvy,pass.bvz,pass.T,24);
+  let laneBlocked=false;
+  for(let i=3;i<pts.length-3&&!laneBlocked;i++){
+    const pt=pts[i];
+    if(pt.z>E.DREACH)continue;
+    for(const d of curSnap.e){
+      if(!fpsState.slots.def.includes(d[0]))continue;
+      if(Math.hypot(d[1]-pt.x,d[2]-pt.y)<1.25){laneBlocked=true;break;}
+    }
+  }
+  const outOfRange=!pass.sol.ok&&pass.sol.why==='range';
+  return{recs,lockedId,tx:pass.tx,ty:pass.ty,pass,pts,laneBlocked,outOfRange};
+}
+
+// ===================== 3D RENDER LOOP =====================
+let lastFrameT=performance.now(),replayAcc=0;
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.06,(now-lastFrameT)/1000);lastFrameT=now;
+
+  if(replayPlaying&&replayData&&replayData.length){
+    replayAcc+=dt*replaySpeed;
+    while(replayAcc>=0.03){
+      replayAcc-=0.03;
+      replayIdx++;
+      if(replayIdx>=replayData.length){replayIdx=replayData.length-1;replayPlaying=false;break;}
+    }
+    curSnap=replayData[replayIdx];
+  }
+
+  if(fpsState){
+    const losZ=-(fpsState.los*YM);
+    losLine.position.z=losZ;
+    blitzLine.position.z=-((fpsState.los+E.BLITZ)*YM);
+  }
+
+  if(curSnap){
+    const povId=replayPlaying?replayPov:mySlot;
+    const occ=fpsState?.occupants||{};
+    const b=curSnap.b; // [st, car, x, y, z, vx, vy, vz, tx, ty, T, el]
+    let myEnt=null;
+
+    // Update all 14 players
+    for(let i=0;i<curSnap.e.length;i++){
+      const[id,px,py,vx,vy,yaw,stam,flags]=curSnap.e[i];
+      const io=fpsState?fpsState.slots.off.includes(id):['QB','C','RB','WR1','WR2','WR3','WR4'].includes(id);
+      let av=playerMeshes.get(id);
+      if(!av){av=createPlayerAvatar(id,io);playerMeshes.set(id,av);}
+      const tp=p2t(px,py,0);
+      av.g.position.set(tp.x,0,tp.z);
+      av.g.visible=(id!==povId);
+
+      // Update label if human joined/left
+      const tag=occ[id]?`[${occ[id]}] ${id}`:id;
+      if(av.lastTag!==tag){
+        av.lastTag=tag;
+        av.spr.material.map=makeLabelTex(tag,occ[id]?'#0369a1':(io?'rgba(30,58,138,.85)':'rgba(127,29,29,.85)'));
+        av.spr.material.needsUpdate=true;
+      }
+
+      // Body & Head rotation + stride animation
+      const spd=Math.hypot(vx,vy);
+      av.g.rotation.y=yaw;
+      av.headPivot.rotation.y=0;
+      const stride=spd>0.4?Math.sin(now*0.015+i)*Math.min(0.65,spd*0.08):0;
+      av.legL.rotation.x=stride;av.legR.rotation.x=-stride;
+      av.flagL.rotation.z=Math.sin(now*0.012+i)*0.12*(1+spd*0.2);
+      av.flagR.rotation.z=-Math.sin(now*0.012+i)*0.12*(1+spd*0.2);
+
+      // Arms pose (jump / catch / fake / throw)
+      const raised=(flags&1)||(flags&2)||(flags&4)||(flags&8);
+      av.armL.rotation.x=raised?-2.2:-stride*0.7;
+      av.armR.rotation.x=raised?-2.2:stride*0.7;
+      if(flags&1)av.g.position.y=0.55; // jump height!
+
+      // Separation Halo for QB AR guides
+      if(fpsState?.arGuides&&povId==='QB'&&io&&id!=='QB'){
+        let md=99;
+        for(const d of curSnap.e){
+          const dIo=fpsState.slots.off.includes(d[0]);
+          if(!dIo)md=Math.min(md,Math.hypot(d[1]-px,d[2]-py));
+        }
+        av.halo.visible=true;
+        av.halo.material.color.setHex(md>=2.2?0x22c55e:(md>=1.3?0xfacc15:0xef4444));
+        av.halo.scale.set(1,1,1);
+      }else av.halo.visible=false;
+
+      if(id===povId)myEnt={id,px,py,vx,vy,yaw,stam,flags,io};
+    }
+
+    // Update Football & Exact Catch-Radius Landing Target
+    const bp=p2t(b[2],b[3],b[4]);
+    worldBall.position.set(bp.x,bp.y,bp.z);
+    ballShadow.position.set(bp.x,0.02,bp.z);
+    const carId=(b[0]===0&&b[1]>=0&&curSnap.e[b[1]])?curSnap.e[b[1]][0]:null;
+    worldBall.visible=(carId!==povId);
+    if(b[0]===1){
+      const vel3=new THREE.Vector3(b[5],b[7],-b[6]);
+      if(vel3.lengthSq()>0.1)worldBall.lookAt(worldBall.position.clone().add(vel3));
+      worldBall.rotateZ(now*0.025);
+      const lp=p2t(b[8],b[9],0);
+      flightTargetGroup.position.set(lp.x,0,lp.z);
+      flightTargetGroup.visible=true;
+      const isHumanRec=!!(myEnt&&myEnt.io&&povId!=='QB');
+      const outerScale=isHumanRec?(E.CATCH_HUMAN_ACT_R/E.CATCH_MAX_R):1.0;
+      flightOuterRing.scale.set(outerScale,outerScale,1);
+      const pulse=1+Math.sin(now*0.015)*0.06;
+      flightCoreRing.scale.set(pulse,pulse,1);
+    }else{
+      flightTargetGroup.visible=false;
+    }
+
+    // Camera & First-Person Viewmodel
+    if(myEnt){
+      const cp=p2t(myEnt.px,myEnt.py,1.68+((myEnt.flags&1)?0.45:0));
+      const spd=Math.hypot(myEnt.vx,myEnt.vy);
+      if(spd>0.5)walkPhase+=dt*spd*1.7;
+      const bob=spd>0.5?Math.sin(walkPhase)*0.035:0;
+      camera.position.set(cp.x,cp.y+bob,cp.z);
+      if(replayPlaying){
+        camera.rotation.y=myEnt.yaw;camera.rotation.x=-0.05;
+      }else{
+        camera.rotation.y=myYaw;camera.rotation.x=myPitch;
+      }
+      camera.updateMatrixWorld();
+
+      // Blitz Pressure Vignette for QB
+      if(povId==='QB'&&fpsState.phase==='LIVE'&&b[0]===0&&b[1]===0){
+        let minD=99;
+        for(const d of curSnap.e)if(!fpsState.slots.off.includes(d[0]))minD=Math.min(minD,Math.hypot(d[1]-myEnt.px,d[2]-myEnt.py));
+        const pInt=minD<3.8?Math.min(0.65,(3.8-minD)/2.8):0;
+        $('pressureVignette').style.boxShadow=`inset 0 0 95px rgba(239,68,68,${pInt.toFixed(2)})`;
+      }else $('pressureVignette').style.boxShadow='inset 0 0 90px rgba(239,68,68,0)';
+
+      // Stamina HUD
+      const pct=Math.round(myEnt.stam*100);
+      $('hudStamPct').textContent=`体力 ${pct}%`;
+      $('hudStamFill').style.width=pct+'%';
+
+      // Viewmodel animation
+      const heldMs=charging?(performance.now()-chargeStart):0;
+      const loft01=charging?(heldMs<140?0:Math.min(1,(heldMs-140)/640)):0;
+      vmGroup.visible=true;
+      vmBall.visible=(carId===povId);
+      const chProg=charging?Math.min(1,heldMs/780):0;
+      vmArmR.position.set(0.26,-0.25+chProg*0.14,-0.38+chProg*0.16);
+      vmBall.position.set(0.22,-0.16+chProg*0.16,-0.46+chProg*0.16);
+      if((myEnt.flags&2)||(myEnt.flags&4)||(myEnt.flags&1)){
+        vmArmL.position.y=-0.05;vmArmR.position.y=-0.05;
+      }else{
+        vmArmL.position.y=-0.26;
+      }
+
+      // Live 3D Passing Trajectory Arc for QB
+      const showQbAim=(!replayPlaying&&povId==='QB'&&b[0]===0&&b[1]===0&&(fpsState.phase==='LIVE'||fpsState.phase==='PRE_SNAP'));
+      const ring=$('chRing'),hint=$('reticleHint');
+      ring.style.display='none';ring.className='ch-ring';hint.textContent='';
+
+      if(showQbAim){
+        curAim=computeQbAim(myEnt,loft01);
+        if(curAim&&curAim.pts.length>=2){
+          aimGroup.visible=true;
+          const posArr=aimArcGeo.attributes.position.array;
+          for(let i=0;i<curAim.pts.length&&i<25;i++){
+            const pt=p2t(curAim.pts[i].x,curAim.pts[i].y,curAim.pts[i].z);
+            posArr[i*3]=pt.x;posArr[i*3+1]=pt.y;posArr[i*3+2]=pt.z;
+          }
+          aimArcGeo.attributes.position.needsUpdate=true;
+          for(let i=0;i<aimDots.length;i++){
+            const idx=Math.min(curAim.pts.length-1,Math.round(((i+1)/(aimDots.length+1))*(curAim.pts.length-1)));
+            const pt=p2t(curAim.pts[idx].x,curAim.pts[idx].y,curAim.pts[idx].z);
+            aimDots[i].position.set(pt.x,pt.y,pt.z);
+          }
+          const lp=p2t(curAim.tx,curAim.ty,0);
+          aimCoreRing.position.set(lp.x,0.05,lp.z);
+          aimMaxRing.position.set(lp.x,0.04,lp.z);
+          aimChestBeam.position.set(lp.x,E.HC*0.5,lp.z);
+          aimChestOrb.position.set(lp.x,E.HC,lp.z);
+
+          const arcCol=curAim.outOfRange?0xef4444:(curAim.laneBlocked?0xf97316:(curAim.lockedId?0x4ade80:0x38bdf8));
+          aimArcMat.color.setHex(arcCol);aimDotMat.color.setHex(arcCol);aimCoreMat.color.setHex(arcCol);
+
+          if(curAim.lockedId){
+            const lav=playerMeshes.get(curAim.lockedId);
+            if(lav){lav.halo.visible=true;lav.halo.material.color.setHex(0xfacc15);lav.halo.scale.set(1.35,1.35,1);}
+          }
+
+          if(charging){
+            $('chargeWrap').style.display='block';
+            $('chargeFill').style.width=Math.round(chProg*100)+'%';
+            hint.textContent=`弧线最高 ${curAim.pass.ap.toFixed(1)}m · 飞行 ${curAim.pass.T.toFixed(2)}s`;
+          }else{
+            $('chargeWrap').style.display='none';
+            if(curAim.outOfRange)hint.textContent='⚠️ 超出当前臂力极限';
+            else if(curAim.laneBlocked)hint.textContent='⚠️ 路径有防守 · 按住左键抬弧越顶!';
+            else if(curAim.lockedId)hint.textContent=`🎯 锁定 ${curAim.lockedId} · 轻点平快传 / 按住挑传`;
+            else hint.textContent=`🎯 落点就绪 (${(curAim.pass.sol.dM*MY).toFixed(0)}码)`;
+          }
+
+          if(now-lastChipT>120){
+            lastChipT=now;
+            const kMap={WR1:'1',WR2:'2',WR3:'3',WR4:'4',RB:'5',C:'6'};
+            $('qbRecChips').innerHTML=curAim.recs.map(r=>{
+              const dCls=r.sep>=2.2?'open':(r.sep>=1.3?'mid':'tight');
+              const lkCls=r.id===curAim.lockedId?' locked':'';
+              return`<div class="qb-chip${lkCls}"><span class="qb-dot ${dCls}"></span><b>[${kMap[r.id]||''}]</b> ${r.id} <span style="color:#94a3b8;font-weight:500">${r.sep.toFixed(1)}m</span></div>`;
+            }).join('');
+          }
+        }else{
+          aimGroup.visible=false;$('chargeWrap').style.display='none';
+        }
+      }else{
+        aimGroup.visible=false;curAim=null;
+        $('chargeWrap').style.display='none';
+      }
+
+      if(!myEnt.io&&b[0]===0&&carId){
+        const carEnt=curSnap.e[b[1]];
+        const dist=Math.hypot(carEnt[1]-myEnt.px,carEnt[2]-myEnt.py);
+        if(dist<=1.75){ring.style.display='block';ring.classList.add('pull');hint.textContent='左键/F 拔腰旗!';}
+      }else if(myEnt.io&&povId!=='QB'&&b[0]===1){
+        const dLand=Math.hypot(b[8]-myEnt.px,b[9]-myEnt.py);
+        const tLeft=Math.max(0,(b[10]||0)-(b[11]||0));
+        if(dLand<=E.CATCH_CORE_R){
+          ring.style.display='block';ring.classList.add('catch');
+          hint.textContent=`✅ 核心稳接区 (${tLeft.toFixed(2)}s 后到)`;
+        }else if(dLand<=E.CATCH_HUMAN_ACT_R){
+          ring.style.display='block';ring.classList.add('catch');
+          hint.textContent=`⚡ 按左键/E 飞扑接球! (距落点 ${dLand.toFixed(1)}m)`;
+        }else if(dLand<=5.5){
+          hint.textContent=`🏃 加速追黄圈 (${dLand.toFixed(1)}m)`;
+        }
+      }
+
+      if(b[0]===1){
+        const proj=worldBall.position.clone().project(camera);
+        if(proj.z>1||Math.abs(proj.x)>0.92||Math.abs(proj.y)>0.92){
+          const sx=Math.max(40,Math.min(innerWidth-120,(proj.z>1?-proj.x:proj.x)*0.5*innerWidth+innerWidth/2));
+          const sy=Math.max(70,Math.min(innerHeight-50,(proj.z>1?proj.y:-proj.y)*0.5*innerHeight+innerHeight/2));
+          $('ballArrow').style.display='block';$('ballArrow').style.left=sx+'px';$('ballArrow').style.top=sy+'px';
+        }else $('ballArrow').style.display='none';
+      }else $('ballArrow').style.display='none';
+    }else{
+      // Spectator free camera
+      aimGroup.visible=false;curAim=null;
+      vmGroup.visible=false;$('ballArrow').style.display='none';
+      camera.position.set(0,6.5,10);camera.rotation.y=myYaw;camera.rotation.x=Math.min(-0.15,myPitch);
+    }
+  }
+
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// Fetch LAN info & connect
+fetch('/api/info').then(r=>r.json()).then(d=>{
+  const urls=(d.ips||[]).map(ip=>`<code>http://${ip}:${d.port}/</code>`).join(' 或 ');
+  $('lanUrls').innerHTML=`<b>同 Wi-Fi / 热点同学浏览器打开 (先2D布阵再进3D)：</b><br>${urls||`<code>http://localhost:${d.port}/</code>`}`;
+}).catch(()=>{});
+connectWs();
+</script>
+</body>
+</html>
